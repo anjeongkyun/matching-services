@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<!-- 프로필 카드 컴포넌트 -->
+<div th:fragment="profileCard(profile)" class="profile-card" th:data-profile-id="${profile.id}">
+    <div class="profile-image-container">
+        <img th:src="@{'/api/profiles/image/' + ${profile.id}}" 
+             th:alt="${profile.nickname + '님의 프로필'}" 
+             class="profile-image"
+             loading="lazy">
+        <div class="profile-expiry-badge">
+            <span class="expiry-time" th:data-expiry="${profile.expiryTime}">
+                <span class="icon">⏰</span>
+                <span class="time-text" th:text="${#temporals.format(profile.expiryTime, 'HH:mm')}">12:34</span>
+            </span>
+        </div>
+    </div>
+    
+    <div class="profile-info">
+        <h3 class="profile-nickname" th:text="${profile.nickname}">파도123</h3>
+        <p class="profile-beach" th:text="${profile.beachName}">속초해수욕장</p>
+        <div class="profile-stats">
+            <span class="stat-item">
+                <span class="icon">👁</span>
+                <span th:text="${profile.viewCount}">0</span>
+            </span>
+            <span class="stat-item">
+                <span class="icon">❤️</span>
+                <span th:text="${profile.interestCount}">0</span>
+            </span>
+        </div>
+    </div>
+    
+    <div class="profile-actions">
+        <button class="btn-interest" 
+                th:data-profile-id="${profile.id}"
+                th:disabled="${profile.hasInterested}"
+                th:classappend="${profile.hasInterested} ? 'interested' : ''">
+            <span class="icon" th:text="${profile.hasInterested} ? '💖' : '🤍'">🤍</span>
+            <span th:text="${profile.hasInterested} ? '관심 표현함' : '관심 있어요'}">관심 있어요</span>
+        </button>
+    </div>
+</div>
+
+<!-- 해수욕장 선택 컴포넌트 -->
+<div th:fragment="beachSelector(selectedBeach)" class="beach-selector">
+    <h3 class="selector-title">어느 해수욕장에 계신가요?</h3>
+    <div class="beach-options">
+        <label class="beach-option" th:each="beach : ${beaches}">
+            <input type="radio" name="beach" th:value="${beach.code}" 
+                   th:checked="${beach.code == selectedBeach}" class="beach-radio">
+            <div class="beach-card">
+                <div class="beach-icon" th:text="${beach.emoji}">🏖️</div>
+                <div class="beach-info">
+                    <h4 class="beach-name" th:text="${beach.name}">속초해수욕장</h4>
+                    <p class="beach-location" th:text="${beach.location}">강원도 속초시</p>
+                    <span class="user-count" th:text="'현재 ' + ${beach.activeUserCount} + '명'">현재 12명</span>
+                </div>
+            </div>
+        </label>
+    </div>
+</div>
+
+<!-- 카메라 촬영 컴포넌트 -->
+<div th:fragment="cameraCapture" class="camera-capture">
+    <div class="camera-container">
+        <video id="cameraPreview" class="camera-preview" autoplay muted playsinline></video>
+        <canvas id="captureCanvas" class="capture-canvas" style="display: none;"></canvas>
+        
+        <div class="camera-overlay">
+            <div class="camera-guide">
+                <div class="guide-circle"></div>
+                <p class="guide-text">원 안에 얼굴을 맞춰주세요</p>
+            </div>
+        </div>
+        
+        <div class="camera-controls">
+            <button id="switchCamera" class="control-btn" title="카메라 전환">
+                <span class="icon">🔄</span>
+            </button>
+            <button id="capturePhoto" class="capture-btn">
+                <span class="icon">📷</span>
+                <span class="btn-text">촬영하기</span>
+            </button>
+            <button id="retakePhoto" class="control-btn" style="display: none;" title="다시 촬영">
+                <span class="icon">🔁</span>
+            </button>
+        </div>
+    </div>
+    
+    <div class="capture-preview" id="capturePreview" style="display: none;">
+        <img id="capturedImage" class="captured-image" alt="촬영된 사진">
+        <div class="preview-actions">
+            <button id="usePhoto" class="btn btn-primary">이 사진 사용하기</button>
+            <button id="retakePhotoBtn" class="btn btn-secondary">다시 촬영하기</button>
+        </div>
+    </div>
+    
+    <div class="camera-status">
+        <p class="status-text">
+            <span class="icon">🔒</span>
+            즉석 촬영만 가능하며, 24시간 후 자동 삭제됩니다
+        </p>
+    </div>
+</div>
+
+<!-- 관심 표현 모달 -->
+<div th:fragment="interestModal" class="interest-modal">
+    <div class="modal-header">
+        <h3 class="modal-title">관심 표현하기</h3>
+        <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    
+    <div class="modal-body">
+        <div class="target-profile">
+            <img id="targetProfileImage" class="target-image" alt="상대방 프로필">
+            <h4 id="targetNickname" class="target-nickname">파도123</h4>
+            <p id="targetBeach" class="target-beach">속초해수욕장</p>
+        </div>
+        
+        <div class="interest-message">
+            <p class="message-text">
+                <span class="icon">💝</span>
+                이 분에게 관심을 표현하시겠어요?
+            </p>
+            <p class="message-note">
+                관심 표현은 취소할 수 없으며, 상대방에게 알림이 전송됩니다.
+            </p>
+        </div>
+    </div>
+    
+    <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+        <button id="confirmInterest" class="btn btn-primary">
+            <span class="icon">❤️</span>
+            관심 표현하기
+        </button>
+    </div>
+</div>
+
+<!-- 카운트다운 타이머 -->
+<div th:fragment="countdownTimer(expiryTime)" class="countdown-timer" th:data-expiry="${expiryTime}">
+    <div class="timer-icon">⏰</div>
+    <div class="timer-display">
+        <span class="timer-label">프로필 만료까지</span>
+        <div class="timer-value">
+            <span class="hours">00</span>:
+            <span class="minutes">00</span>:
+            <span class="seconds">00</span>
+        </div>
+    </div>
+</div>
+
+<!-- 빈 상태 컴포넌트 -->
+<div th:fragment="emptyState(icon, title, message, actionText, actionUrl)" class="empty-state">
+    <div class="empty-icon" th:text="${icon}">😊</div>
+    <h3 class="empty-title" th:text="${title}">아직 내용이 없어요</h3>
+    <p class="empty-message" th:text="${message}">새로운 내용을 추가해보세요!</p>
+    <a th:if="${actionText}" th:href="${actionUrl}" class="btn btn-primary empty-action" th:text="${actionText}">시작하기</a>
+</div>
+
+<!-- 로딩 스켈레톤 -->
+<div th:fragment="profileSkeleton" class="profile-skeleton">
+    <div class="skeleton-image"></div>
+    <div class="skeleton-content">
+        <div class="skeleton-line skeleton-title"></div>
+        <div class="skeleton-line skeleton-subtitle"></div>
+        <div class="skeleton-actions">
+            <div class="skeleton-button"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 에러 메시지 -->
+<div th:fragment="errorMessage(message)" class="error-message" role="alert">
+    <div class="error-icon">⚠️</div>
+    <div class="error-content">
+        <h4 class="error-title">오류가 발생했습니다</h4>
+        <p class="error-text" th:text="${message}">요청을 처리할 수 없습니다.</p>
+    </div>
+</div>
+
+<!-- 성공 메시지 -->
+<div th:fragment="successMessage(message)" class="success-message" role="alert">
+    <div class="success-icon">✅</div>
+    <div class="success-content">
+        <p class="success-text" th:text="${message}">성공적으로 처리되었습니다.</p>
+    </div>
+</div>
+
+</html>

@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ko" 
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+
+<head>
+    <th:block layout:fragment="head">
+        <meta name="description" content="내 프로필 관리 - 익명 매칭 서비스">
+        <link rel="stylesheet" type="text/css" th:href="@{/css/pages/my-profile.css}">
+    </th:block>
+</head>
+
+<body class="my-profile-page" 
+      th:with="pageTitle='내 프로필', currentPage='profile', showBackButton=true, pageName='my-profile'">
+
+<main layout:fragment="content" class="my-profile-container">
+    <!-- 프로필 상태에 따른 조건부 렌더링 -->
+    <div th:if="${hasActiveProfile}">
+        <!-- 활성 프로필이 있는 경우 -->
+        <div class="active-profile-section">
+            <!-- 프로필 헤더 -->
+            <div class="profile-header">
+                <div class="profile-image-container">
+                    <img th:src="@{'/api/profiles/image/' + ${profile.id}}" 
+                         th:alt="${profile.nickname + '님의 프로필'}" 
+                         class="profile-image">
+                    <div class="image-overlay">
+                        <button class="change-photo-btn" onclick="showPhotoChangeModal()">
+                            <span class="btn-icon">📷</span>
+                            <span class="btn-text">사진 변경</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="profile-info">
+                    <h1 class="profile-nickname" th:text="${profile.nickname}">파도123</h1>
+                    <p class="profile-beach">
+                        <span class="beach-icon">🏖️</span>
+                        <span th:text="${profile.beachName}">속초해수욕장</span>
+                    </p>
+                    <div class="profile-status">
+                        <span class="status-indicator active">
+                            <span class="status-dot"></span>
+                            <span class="status-text">활성 상태</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 만료 시간 타이머 -->
+            <div class="expiry-timer-card">
+                <div th:replace="~{layout/fragments :: countdownTimer(${profile.expiryTime})}"></div>
+                <div class="timer-actions">
+                    <button class="btn btn-outline btn-small" onclick="showExtendModal()">
+                        <span class="btn-icon">⏰</span>
+                        <span class="btn-text">시간 연장</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 프로필 통계 -->
+            <div class="profile-stats-card">
+                <h3 class="card-title">
+                    <span class="title-icon">📊</span>
+                    프로필 통계
+                </h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-icon">👁</div>
+                        <div class="stat-content">
+                            <div class="stat-number" th:text="${profile.viewCount}">24</div>
+                            <div class="stat-label">조회수</div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon">💖</div>
+                        <div class="stat-content">
+                            <div class="stat-number" th:text="${profile.interestCount}">7</div>
+                            <div class="stat-label">받은 관심</div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon">💌</div>
+                        <div class="stat-content">
+                            <div class="stat-number" th:text="${sentInterestCount}">3</div>
+                            <div class="stat-label">보낸 관심</div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon">🏆</div>
+                        <div class="stat-content">
+                            <div class="stat-number" th:text="${profile.rank}">5</div>
+                            <div class="stat-label">인기 순위</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 소개글 섹션 -->
+            <div class="introduction-card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <span class="title-icon">✏️</span>
+                        소개글
+                    </h3>
+                    <button class="edit-btn" onclick="showEditIntroModal()">
+                        <span class="btn-icon">✏️</span>
+                        <span class="btn-text">수정</span>
+                    </button>
+                </div>
+                <div class="introduction-content">
+                    <p class="introduction-text" th:if="${profile.introduction}" th:text="${profile.introduction}">
+                        바다보며 산책하실 분! 🌊
+                    </p>
+                    <div class="no-introduction" th:unless="${profile.introduction}">
+                        <span class="no-intro-icon">💭</span>
+                        <span class="no-intro-text">아직 소개글이 없어요</span>
+                        <button class="btn btn-text" onclick="showEditIntroModal()">작성하기</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 최근 활동 -->
+            <div class="recent-activity-card">
+                <h3 class="card-title">
+                    <span class="title-icon">🕐</span>
+                    최근 활동
+                </h3>
+                <div class="activity-list">
+                    <div class="activity-item" th:each="activity : ${recentActivities}">
+                        <div class="activity-icon" th:text="${activity.icon}">💖</div>
+                        <div class="activity-content">
+                            <p class="activity-text" th:text="${activity.description}">새로운 관심 표현을 받았습니다</p>
+                            <span class="activity-time" th:text="${#temporals.format(activity.createdAt, 'MM/dd HH:mm')}">07/15 14:30</span>
+                        </div>
+                    </div>
+                    
+                    <div class="no-activity" th:if="${recentActivities.empty}">
+                        <span class="no-activity-icon">😴</span>
+                        <span class="no-activity-text">최근 활동이 없어요</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 프로필 관리 메뉴 -->
+            <div class="management-menu">
+                <h3 class="menu-title">프로필 관리</h3>
+                <div class="menu-list">
+                    <button class="menu-item" onclick="showPhotoChangeModal()">
+                        <div class="menu-icon">📷</div>
+                        <div class="menu-content">
+                            <div class="menu-text">프로필 사진 변경</div>
+                            <div class="menu-description">새로운 사진으로 즉석 촬영</div>
+                        </div>
+                        <div class="menu-arrow">→</div>
+                    </button>
+                    
+                    <button class="menu-item" onclick="showEditIntroModal()">
+                        <div class="menu-icon">✏️</div>
+                        <div class="menu-content">
+                            <div class="menu-text">소개글 수정</div>
+                            <div class="menu-description">한 줄 소개를 변경해보세요</div>
+                        </div>
+                        <div class="menu-arrow">→</div>
+                    </button>
+                    
+                    <button class="menu-item" onclick="showBeachChangeModal()">
+                        <div class="menu-icon">🏖️</div>
+                        <div class="menu-content">
+                            <div class="menu-text">해수욕장 변경</div>
+                            <div class="menu-description">현재 위치를 업데이트</div>
+                        </div>
+                        <div class="menu-arrow">→</div>
+                    </button>
+                    
+                    <button class="menu-item" onclick="showVisibilityModal()">
+                        <div class="menu-icon">👁</div>
+                        <div class="menu-content">
+                            <div class="menu-text">공개 설정</div>
+                            <div class="menu-description">프로필 공개 범위 설정</div>
+                        </div>
+                        <div class="menu-arrow">→</div>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 위험 지역 -->
+            <div class="danger-zone">
+                <h3 class="danger-title">
+                    <span class="danger-icon">⚠️</span>
+                    프로필 삭제
+                </h3>
+                <p class="danger-description">
+                    프로필을 삭제하면 모든 데이터가 즉시 삭제되며 복구할 수 없습니다.
+                </p>
+                <button class="btn btn-danger" onclick="showDeleteModal()">
+                    <span class="btn-icon">🗑️</span>
+                    <span class="btn-text">프로필 삭제</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 활성 프로필이 없는 경우 -->
+    <div th:unless="${hasActiveProfile}" class="no-profile-section">
+        <div th:replace="~{layout/fragments :: emptyState('📸', '등록된 프로필이 없어요', '즉석 촬영으로 프로필을 등록하고 매칭을 시작해보세요!', '프로필 등록하기', '/profile/register')}"></div>
+        
+        <!-- 프로필 등록 유도 -->
+        <div class="register-benefits">
+            <h3 class="benefits-title">프로필 등록의 장점</h3>
+            <div class="benefit-list">
+                <div class="benefit-item">
+                    <span class="benefit-icon">🤝</span>
+                    <span class="benefit-text">같은 해수욕장 사람들과 매칭</span>
+                </div>
+                <div class="benefit-item">
+                    <span class="benefit-icon">💖</span>
+                    <span class="benefit-text">익명으로 안전한 관심 표현</span>
+                </div>
+                <div class="benefit-item">
+                    <span class="benefit-icon">🔒</span>
+                    <span class="benefit-text">100% 익명성 보장</span>
+                </div>
+                <div class="benefit-item">
+                    <span class="benefit-icon">⏰</span>
+                    <span class="benefit-text">24시간 후 자동 삭제</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 모달들 -->
+    
+    <!-- 사진 변경 모달 -->
+    <div class="modal-overlay" id="photoChangeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">프로필 사진 변경</h3>
+                <button class="modal-close" onclick="closePhotoChangeModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="photo-change-notice">
+                    <div class="notice-content">
+                        <span class="notice-icon">📸</span>
+                        <div class="notice-text">
+                            <p><strong>즉석 촬영만 가능합니다</strong></p>
+                            <p>앨범에서 사진을 선택할 수 없으며, 현재 위치에서 바로 촬영해야 합니다.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div th:replace="~{layout/fragments :: cameraCapture}"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closePhotoChangeModal()">취소</button>
+                <button class="btn btn-primary" id="savePhotoBtn" disabled onclick="saveNewPhoto()">
+                    <span class="btn-icon">💾</span>
+                    <span class="btn-text">변경하기</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 소개글 수정 모달 -->
+    <div class="modal-overlay" id="editIntroModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">소개글 수정</h3>
+                <button class="modal-close" onclick="closeEditIntroModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">한 줄 소개</label>
+                    <textarea 
+                        id="introTextarea" 
+                        class="form-textarea"
+                        placeholder="예: 바다가 너무 좋아요! 같이 산책하실래요? 😊"
+                        maxlength="100"
+                        rows="3"
+                        th:text="${profile?.introduction}"></textarea>
+                    <div class="char-counter">
+                        <span id="introCharCount">0</span>/100자
+                    </div>
+                </div>
+                
+                <div class="intro-examples">
+                    <h4 class="examples-title">💡 소개 예시</h4>
+                    <div class="example-tags">
+                        <button type="button" class="example-tag" data-text="바다보며 산책하실 분! 🌊">바다 산책</button>
+                        <button type="button" class="example-tag" data-text="사진 찍어주실 분 구해요 📸">사진 촬영</button>
+                        <button type="button" class="example-tag" data-text="맛있는 곳 같이 가요! 🍽️">맛집 탐방</button>
+                        <button type="button" class="example-tag" data-text="여행 중이에요! 놀러와요 ✈️">여행 중</button>
+                        <button type="button" class="example-tag" data-text="친구들과 놀고 있어요 👥">친구들과</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeEditIntroModal()">취소</button>
+                <button class="btn btn-primary" onclick="saveIntroduction()">
+                    <span class="btn-icon">💾</span>
+                    <span class="btn-text">저장하기</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 해수욕장 변경 모달 -->
+    <div class="modal-overlay" id="beachChangeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">해수욕장 변경</h3>
+                <button class="modal-close" onclick="closeBeachChangeModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="beach-change-notice">
+                    <p class="notice-text">
+                        <span class="notice-icon">📍</span>
+                        현재 계신 해수욕장을 정확히 선택해주세요. 매칭 범위가 변경됩니다.
+                    </p>
+                </div>
+                
+                <div th:replace="~{layout/fragments :: beachSelector(${profile?.beachCode})}"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeBeachChangeModal()">취소</button>
+                <button class="btn btn-primary" onclick="saveBeachChange()">
+                    <span class="btn-icon">📍</span>
+                    <span class="btn-text">변경하기</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 공개 설정 모달 -->
+    <div class="modal-overlay" id="visibilityModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">공개 설정</h3>
+                <button class="modal-close" onclick="closeVisibilityModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="visibility-options">
+                    <label class="visibility-option">
+                        <input type="radio" name="visibility" value="public" checked>
+                        <div class="option-content">
+                            <div class="option-header">
+                                <span class="option-icon">🌍</span>
+                                <span class="option-title">전체 공개</span>
+                            </div>
+                            <p class="option-description">모든 사용자에게 프로필이 보입니다</p>
+                        </div>
+                    </label>
+                    
+                    <label class="visibility-option">
+                        <input type="radio" name="visibility" value="beach">
+                        <div class="option-content">
+                            <div class="option-header">
+                                <span class="option-icon">🏖️</span>
+                                <span class="option-title">같은 해수욕장만</span>
+                            </div>
+                            <p class="option-description">같은 해수욕장 사용자에게만 보입니다</p>
+                        </div>
+                    </label>
+                    
+                    <label class="visibility-option">
+                        <input type="radio" name="visibility" value="private">
+                        <div class="option-content">
+                            <div class="option-header">
+                                <span class="option-icon">🔒</span>
+                                <span class="option-title">비공개</span>
+                            </div>
+                            <p class="option-description">다른 사용자에게 보이지 않습니다</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeVisibilityModal()">취소</button>
+                <button class="btn btn-primary" onclick="saveVisibilitySettings()">
+                    <span class="btn-icon">💾</span>
+                    <span class="btn-text">저장하기</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 프로필 삭제 확인 모달 -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal-content danger-modal">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <span class="title-icon">⚠️</span>
+                    프로필 삭제 확인
+                </h3>
+                <button class="modal-close" onclick="closeDeleteModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="delete-warning">
+                    <div class="warning-content">
+                        <span class="warning-icon">🚨</span>
+                        <div class="warning-text">
+                            <p><strong>정말로 프로필을 삭제하시겠습니까?</strong></p>
+                            <p>삭제된 데이터는 복구할 수 없으며, 다음 정보가 모두 사라집니다:</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="delete-items">
+                    <div class="delete-item">
+                        <span class="item-icon">📸</span>
+                        <span class="item-text">프로필 사진</span>
+                    </div>
+                    <div class="delete-item">
+                        <span class="item-icon">✏️</span>
+                        <span class="item-text">소개글</span>
+                    </div>
+                    <div class="delete-item">
+                        <span class="item-icon">💖</span>
+                        <span class="item-text">받은/보낸 관심 표현</span>
+                    </div>
+                    <div class="delete-item">
+                        <span class="item-icon">📊</span>
+                        <span class="item-text">조회수 및 통계</span>
+                    </div>
+                </div>
+                
+                <div class="confirmation-input">
+                    <label class="form-label">삭제를 확인하려면 아래에 "삭제"를 입력하세요</label>
+                    <input type="text" id="deleteConfirmInput" class="form-input" placeholder="삭제">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeDeleteModal()">취소</button>
+                <button class="btn btn-danger" id="confirmDeleteBtn" disabled onclick="confirmDeleteProfile()">
+                    <span class="btn-icon">🗑️</span>
+                    <span class="btn-text">영구 삭제</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block layout:fragment="scripts">
+    <script th:src="@{/js/camera.js}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initMyProfilePage();
+        });
+        
+        function initMyProfilePage() {
+            // 카운트다운 타이머 초기화 (활성 프로필이 있는 경우만)
+            if (document.querySelector('.countdown-timer')) {
+                initCountdownTimers();
+            }
+            
+            // 삭제 확인 입력 검증
+            initDeleteConfirmation();
+            
+            // 소개글 문자 수 카운터
+            initIntroCharCounter();
+            
+            // 예시 태그 이벤트
+            initExampleTags();
+            
+            // 실시간 통계 업데이트 (5분마다)
+            setInterval(refreshStats, 300000);
+        }
+        
+        function initCountdownTimers() {
+            const timers = document.querySelectorAll('.countdown-timer');
+            
+            timers.forEach(timer => {
+                const expiryTime = new Date(timer.dataset.expiry);
+                
+                function updateTimer() {
+                    const now = new Date();
+                    const diff = expiryTime - now;
+                    
+                    if (diff <= 0) {
+                        timer.innerHTML = '<span class="expired">만료됨</span>';
+                        // 페이지 새로고침 (만료됨)
+                        setTimeout(() => window.location.reload(), 2000);
+                        return;
+                    }
+                    
+                    const hours = Math.floor(diff / (1000 * 60 * 60));
+                    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+                    
+                    const hoursEl = timer.querySelector('.hours');
+                    const minutesEl = timer.querySelector('.minutes');
+                    const secondsEl = timer.querySelector('.seconds');
+                    
+                    if (hoursEl) hoursEl.textContent = hours.toString().padStart(2, '0');
+                    if (minutesEl) minutesEl.textContent = minutes.toString().padStart(2, '0');
+                    if (secondsEl) secondsEl.textContent = seconds.toString().padStart(2, '0');
+                    
+                    // 1시간 미만일 때 경고 스타일
+                    if (diff < 3600000) {
+                        timer.classList.add('warning');
+                    }
+                }
+                
+                updateTimer();
+                setInterval(updateTimer, 1000);
+            });
+        }
+        
+        function initDeleteConfirmation() {
+            const deleteInput = document.getElementById('deleteConfirmInput');
+            const confirmBtn = document.getElementById('confirmDeleteBtn');
+            
+            if (deleteInput && confirmBtn) {
+                deleteInput.addEventListener('input', function() {
+                    const isValid = this.value.trim() === '삭제';
+                    confirmBtn.disabled = !isValid;
+                    
+                    if (isValid) {
+                        confirmBtn.classList.add('ready');
+                    } else {
+                        confirmBtn.classList.remove('ready');
+                    }
+                });
+            }
+        }
+        
+        function initIntroCharCounter() {
+            const textarea = document.getElementById('introTextarea');
+            const charCount = document.getElementById('introCharCount');
+            
+            if (textarea && charCount) {
+                function updateCount() {
+                    const count = textarea.value.length;
+                    charCount.textContent = count;
+                    
+                    if (count > 80) {
+                        charCount.style.color = 'var(--warning-color)';
+                    } else {
+                        charCount.style.color = 'var(--text-secondary)';
+                    }
+                }
+                
+                textarea.addEventListener('input', updateCount);
+                updateCount(); // 초기 카운트
+            }
+        }
+        
+        function initExampleTags() {
+            const exampleTags = document.querySelectorAll('.example-tag');
+            const textarea = document.getElementById('introTextarea');
+            
+            exampleTags.forEach(tag => {
+                tag.addEventListener('click', function() {
+                    const text = this.dataset.text;
+                    if (textarea) {
+                        textarea.value = text;
+                        textarea.dispatchEvent(new Event('input'));
+                        textarea.focus();
+                    }
+                });
+            });
+        }
+        
+        // 모달 표시 함수들
+        function showPhotoChangeModal() {
+            const modal = document.getElementById('photoChangeModal');
+            modal.classList.add('show');
+            
+            // 카메라 초기화
+            if (window.initCamera) {
+                window.initCamera();
+            }
+        }
+        
+        function showEditIntroModal() {
+            const modal = document.getElementById('editIntroModal');
+            modal.classList.add('show');
+            
+            // 현재 소개글 로드
+            const currentIntro = document.querySelector('.introduction-text');
+            const textarea = document.getElementById('introTextarea');
+            
+            if (currentIntro && textarea) {
+                textarea.value = currentIntro.textContent.trim();
+                textarea.dispatchEvent(new Event('input'));
+            }
+        }
+        
+        function showBeachChangeModal() {
+            const modal = document.getElementById('beachChangeModal');
+            modal.classList.add('show');
+        }
+        
+        function showVisibilityModal() {
+            const modal = document.getElementById('visibilityModal');
+            modal.classList.add('show');
+        }
+        
+        function showDeleteModal() {
+            const modal = document.getElementById('deleteModal');
+            modal.classList.add('show');
+            
+            // 입력 필드 초기화
+            const deleteInput = document.getElementById('deleteConfirmInput');
+            if (deleteInput) {
+                deleteInput.value = '';
+                deleteInput.dispatchEvent(new Event('input'));
+            }
+        }
+        
+        function showExtendModal() {
+            // 시간 연장 관련 로직 (추후 구현)
+            showToast('시간 연장 기능은 곧 제공될 예정입니다', 'info');
+        }
+        
+        // 모달 닫기 함수들
+        function closePhotoChangeModal() {
+            const modal = document.getElementById('photoChangeModal');
+            modal.classList.remove('show');
+        }
+        
+        function closeEditIntroModal() {
+            const modal = document.getElementById('editIntroModal');
+            modal.classList.remove('show');
+        }
+        
+        function closeBeachChangeModal() {
+            const modal = document.getElementById('beachChangeModal');
+            modal.classList.remove('show');
+        }
+        
+        function closeVisibilityModal() {
+            const modal = document.getElementById('visibilityModal');
+            modal.classList.remove('show');
+        }
+        
+        function closeDeleteModal() {
+            const modal = document.getElementById('deleteModal');
+            modal.classList.remove('show');
+        }
+        
+        // 저장 함수들
+        async function saveNewPhoto() {
+            try {
+                showLoading('사진 변경 중...');
+                
+                const capturedImage = document.querySelector('#capturedImage');
+                if (!capturedImage || !capturedImage.src) {
+                    throw new Error('촬영된 사진이 없습니다.');
+                }
+                
+                const formData = new FormData();
+                const blob = await fetch(capturedImage.src).then(r => r.blob());
+                formData.append('profileImage', blob, 'profile.jpg');
+                
+                const response = await fetch('/api/profiles/photo', {
+                    method: 'PUT',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showToast('프로필 사진이 변경되었습니다! 📷', 'success');
+                    closePhotoChangeModal();
+                    
+                    // 페이지 새로고침
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    throw new Error(result.message);
+                }
+                
+            } catch (error) {
+                console.error('Save photo error:', error);
+                showToast(error.message || '사진 변경 중 오류가 발생했습니다', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function saveIntroduction() {
+            try {
+                showLoading('소개글 저장 중...');
+                
+                const textarea = document.getElementById('introTextarea');
+                const introduction = textarea.value.trim();
+                
+                const response = await fetch('/api/profiles/introduction', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({ introduction })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showToast('소개글이 저장되었습니다! ✏️', 'success');
+                    closeEditIntroModal();
+                    
+                    // 화면에 반영
+                    updateIntroductionDisplay(introduction);
+                } else {
+                    throw new Error(result.message);
+                }
+                
+            } catch (error) {
+                console.error('Save introduction error:', error);
+                showToast(error.message || '소개글 저장 중 오류가 발생했습니다', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function saveBeachChange() {
+            try {
+                showLoading('해수욕장 변경 중...');
+                
+                const selectedBeach = document.querySelector('input[name="beach"]:checked');
+                if (!selectedBeach) {
+                    throw new Error('해수욕장을 선택해주세요.');
+                }
+                
+                const response = await fetch('/api/profiles/beach', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({ beachCode: selectedBeach.value })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showToast('해수욕장이 변경되었습니다! 🏖️', 'success');
+                    closeBeachChangeModal();
+                    
+                    // 페이지 새로고침
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    throw new Error(result.message);
+                }
+                
+            } catch (error) {
+                console.error('Save beach error:', error);
+                showToast(error.message || '해수욕장 변경 중 오류가 발생했습니다', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function saveVisibilitySettings() {
+            try {
+                showLoading('설정 저장 중...');
+                
+                const selectedVisibility = document.querySelector('input[name="visibility"]:checked');
+                if (!selectedVisibility) {
+                    throw new Error('공개 설정을 선택해주세요.');
+                }
+                
+                const response = await fetch('/api/profiles/visibility', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({ visibility: selectedVisibility.value })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showToast('공개 설정이 저장되었습니다! 👁', 'success');
+                    closeVisibilityModal();
+                } else {
+                    throw new Error(result.message);
+                }
+                
+            } catch (error) {
+                console.error('Save visibility error:', error);
+                showToast(error.message || '설정 저장 중 오류가 발생했습니다', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function confirmDeleteProfile() {
+            try {
+                showLoading('프로필 삭제 중...');
+                
+                const response = await fetch('/api/profiles', {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showToast('프로필이 삭제되었습니다', 'success');
+                    closeDeleteModal();
+                    
+                    // 홈으로 리다이렉트
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 2000);
+                } else {
+                    throw new Error(result.message);
+                }
+                
+            } catch (error) {
+                console.error('Delete profile error:', error);
+                showToast(error.message || '프로필 삭제 중 오류가 발생했습니다', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        function updateIntroductionDisplay(introduction) {
+            const introCard = document.querySelector('.introduction-card .introduction-content');
+            
+            if (introduction && introduction.length > 0) {
+                introCard.innerHTML = `<p class="introduction-text">${introduction}</p>`;
+            } else {
+                introCard.innerHTML = `
+                    <div class="no-introduction">
+                        <span class="no-intro-icon">💭</span>
+                        <span class="no-intro-text">아직 소개글이 없어요</span>
+                        <button class="btn btn-text" onclick="showEditIntroModal()">작성하기</button>
+                    </div>
+                `;
+            }
+        }
+        
+        async function refreshStats() {
+            try {
+                const response = await fetch('/api/profiles/stats', {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                const stats = await response.json();
+                
+                if (response.ok) {
+                    // 통계 업데이트
+                    updateStatsDisplay(stats);
+                }
+            } catch (error) {
+                console.error('Refresh stats error:', error);
+            }
+        }
+        
+        function updateStatsDisplay(stats) {
+            const statNumbers = document.querySelectorAll('.stat-number');
+            
+            if (statNumbers[0]) statNumbers[0].textContent = stats.viewCount;
+            if (statNumbers[1]) statNumbers[1].textContent = stats.interestCount;
+            if (statNumbers[2]) statNumbers[2].textContent = stats.sentInterestCount;
+            if (statNumbers[3]) statNumbers[3].textContent = stats.rank;
+        }
+        
+        // 사진 촬영 완료 이벤트 리스너
+        document.addEventListener('photoTaken', function() {
+            const saveBtn = document.getElementById('savePhotoBtn');
+            if (saveBtn) {
+                saveBtn.disabled = false;
+            }
+        });
+        
+        // 모달 외부 클릭 시 닫기
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('modal-overlay')) {
+                if (e.target.id === 'photoChangeModal') closePhotoChangeModal();
+                else if (e.target.id === 'editIntroModal') closeEditIntroModal();
+                else if (e.target.id === 'beachChangeModal') closeBeachChangeModal();
+                else if (e.target.id === 'visibilityModal') closeVisibilityModal();
+                else if (e.target.id === 'deleteModal') closeDeleteModal();
+            }
+        });
+    </script>
+</th:block>
+
+</html>

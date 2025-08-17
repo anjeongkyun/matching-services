@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="해수욕장 매칭">
+    
+    <title th:text="${pageTitle ?: '해수욕장 매칭 - 익명성 100% 보장'}">해수욕장 매칭</title>
+    
+    <!-- CSS -->
+    <link rel="stylesheet" type="text/css" th:href="@{/css/mobile-base.css}">
+    <link rel="stylesheet" type="text/css" th:href="@{/css/components.css}">
+    <link rel="stylesheet" type="text/css" th:href="@{/css/pages/{page}.css(page=${pageName})}" th:if="${pageName}">
+    
+    <!-- 아이콘 -->
+    <link rel="apple-touch-icon" th:href="@{/images/icons/app-icon-180.png}">
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/images/icons/favicon-32x32.png}">
+    
+    <!-- 추가 헤드 콘텐츠 -->
+    <th:block layout:fragment="head"></th:block>
+</head>
+<body class="mobile-optimized" th:classappend="${bodyClass}">
+    <!-- 익명성 보장 상단 알림바 -->
+    <div class="trust-banner" th:unless="${hideTrustBanner}">
+        <div class="trust-content">
+            <span class="trust-icon">🔒</span>
+            <span class="trust-text">익명성 100% 보장됩니다</span>
+        </div>
+    </div>
+    
+    <!-- 로딩 스피너 -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p class="loading-text">잠시만 기다려주세요...</p>
+        </div>
+    </div>
+    
+    <!-- 메인 컨테이너 -->
+    <div class="app-container">
+        <!-- 헤더 -->
+        <header class="app-header" th:unless="${hideHeader}">
+            <div class="header-content">
+                <button class="header-btn back-btn" th:if="${showBackButton}" onclick="history.back()">
+                    <span class="icon">←</span>
+                </button>
+                <h1 class="header-title" th:text="${pageTitle ?: '해수욕장 매칭'}">해수욕장 매칭</h1>
+                <div class="header-actions">
+                    <th:block layout:fragment="headerActions"></th:block>
+                </div>
+            </div>
+        </header>
+        
+        <!-- 메인 콘텐츠 -->
+        <main class="app-main" th:classappend="${mainClass}">
+            <th:block layout:fragment="content"></th:block>
+        </main>
+        
+        <!-- 하단 네비게이션 -->
+        <nav class="bottom-nav" th:unless="${hideBottomNav}" th:replace="~{layout/mobile-nav :: bottomNav}"></nav>
+        
+        <!-- 플로팅 액션 버튼 -->
+        <div class="fab-container" th:if="${showFab}">
+            <th:block layout:fragment="fab"></th:block>
+        </div>
+    </div>
+    
+    <!-- 토스트 메시지 -->
+    <div class="toast-container" id="toastContainer"></div>
+    
+    <!-- 모달 컨테이너 -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-content" id="modalContent"></div>
+    </div>
+    
+    <!-- JavaScript -->
+    <script th:src="@{/js/mobile-ui.js}"></script>
+    <script th:src="@{/js/api.js}"></script>
+    <th:block layout:fragment="scripts"></th:block>
+    
+    <!-- 페이지별 스크립트 -->
+    <script th:src="@{/js/pages/{page}.js(page=${pageName})}" th:if="${pageName}"></script>
+    
+    <!-- 사용자 인증 정보 -->
+    <script th:if="${#authentication.principal}" th:inline="javascript">
+        window.currentUser = {
+            nickname: /*[[${#authentication.principal.nickname}]]*/ '',
+            profileExpiry: /*[[${#authentication.principal.profileExpiry}]]*/ null
+        };
+    </script>
+</body>
+</html>

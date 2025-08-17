@@ -1,0 +1,722 @@
+/* 프로필 리스트 페이지 전용 스타일 */
+
+.userlist-page {
+    background-color: var(--bg-secondary);
+}
+
+.userlist-container {
+    padding: 0;
+    max-width: none;
+}
+
+/* 현재 상태 정보 */
+.status-info {
+    background-color: var(--bg-primary);
+    border-bottom: 1px solid var(--gray-200);
+    margin-bottom: var(--spacing-md);
+}
+
+.current-beach {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    padding: var(--spacing-lg);
+    border-bottom: 1px solid var(--gray-100);
+}
+
+.beach-icon {
+    font-size: var(--font-xxl);
+    flex-shrink: 0;
+}
+
+.beach-details {
+    flex: 1;
+}
+
+.beach-name {
+    font-size: var(--font-lg);
+    font-weight: 600;
+    margin: 0 0 var(--spacing-xs);
+    color: var(--text-primary);
+}
+
+.beach-status {
+    font-size: var(--font-sm);
+    color: var(--text-secondary);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-round);
+    display: inline-block;
+}
+
+.status-dot.online {
+    background-color: var(--success-color);
+    animation: pulse-dot 2s infinite;
+}
+
+@keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.change-beach-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-sm) var(--spacing-md);
+    background-color: var(--gray-100);
+    color: var(--text-secondary);
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: var(--font-sm);
+    font-weight: 500;
+    transition: all var(--transition-fast);
+}
+
+.change-beach-btn:hover {
+    background-color: var(--primary-color);
+    color: var(--text-white);
+}
+
+/* 내 프로필 상태 */
+.my-profile-status {
+    padding: var(--spacing-lg);
+}
+
+.profile-summary {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    background: linear-gradient(135deg, 
+        rgba(30, 136, 229, 0.05), 
+        rgba(38, 166, 154, 0.05));
+    border: 1px solid rgba(30, 136, 229, 0.1);
+    border-radius: var(--radius-lg);
+}
+
+.my-profile-image {
+    width: 60px;
+    height: 60px;
+    border-radius: var(--radius-round);
+    object-fit: cover;
+    border: 3px solid var(--primary-color);
+}
+
+.profile-info {
+    flex: 1;
+}
+
+.my-nickname {
+    font-size: var(--font-md);
+    font-weight: 600;
+    margin: 0 0 var(--spacing-xs);
+    color: var(--text-primary);
+}
+
+.edit-profile-btn {
+    width: var(--touch-target);
+    height: var(--touch-target);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--primary-color);
+    color: var(--text-white);
+    border-radius: var(--radius-round);
+    text-decoration: none;
+    font-size: var(--font-lg);
+    transition: all var(--transition-fast);
+}
+
+.edit-profile-btn:hover {
+    background-color: var(--primary-dark);
+    transform: scale(1.05);
+}
+
+.no-profile-notice {
+    padding: var(--spacing-md);
+    background-color: var(--gray-50);
+    border: 2px dashed var(--gray-300);
+    border-radius: var(--radius-lg);
+    text-align: center;
+}
+
+.notice-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-md);
+}
+
+.notice-icon {
+    font-size: 3rem;
+    opacity: 0.6;
+}
+
+.notice-text {
+    flex: 1;
+}
+
+.notice-title {
+    font-size: var(--font-lg);
+    font-weight: 600;
+    margin: 0 0 var(--spacing-xs);
+    color: var(--text-primary);
+}
+
+.notice-description {
+    font-size: var(--font-sm);
+    color: var(--text-secondary);
+    margin: 0;
+    line-height: 1.5;
+}
+
+.register-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md) var(--spacing-lg);
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: var(--text-white);
+    border-radius: var(--radius-xl);
+    text-decoration: none;
+    font-size: var(--font-md);
+    font-weight: 600;
+    box-shadow: var(--shadow-md);
+    transition: all var(--transition-normal);
+}
+
+.register-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+.btn-icon {
+    font-size: var(--font-lg);
+    transition: transform var(--transition-fast);
+}
+
+.register-btn:hover .btn-icon {
+    transform: translateX(2px);
+}
+
+/* 필터 섹션 */
+.filter-section {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--bg-overlay);
+    z-index: 1000;
+    display: none;
+    padding: var(--spacing-lg);
+    padding-top: calc(var(--safe-area-top) + var(--spacing-lg));
+}
+
+.filter-section.show {
+    display: block;
+    animation: fadeIn 0.3s ease-out;
+}
+
+.filter-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--spacing-lg);
+}
+
+.filter-title {
+    font-size: var(--font-xl);
+    font-weight: 600;
+    color: var(--text-white);
+    margin: 0;
+}
+
+.filter-close {
+    width: var(--touch-target);
+    height: var(--touch-target);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.2);
+    color: var(--text-white);
+    border: none;
+    border-radius: var(--radius-round);
+    font-size: var(--font-xl);
+    backdrop-filter: blur(10px);
+}
+
+.filter-content {
+    background-color: var(--bg-primary);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.filter-group {
+    margin-bottom: var(--spacing-xl);
+}
+
+.filter-group:last-child {
+    margin-bottom: 0;
+}
+
+.filter-group-title {
+    font-size: var(--font-lg);
+    font-weight: 600;
+    margin: 0 0 var(--spacing-md);
+    color: var(--text-primary);
+}
+
+.filter-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.filter-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--spacing-md);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.filter-option:hover {
+    border-color: var(--primary-light);
+    background-color: rgba(30, 136, 229, 0.02);
+}
+
+.filter-option input[type="radio"] {
+    margin-right: var(--spacing-md);
+}
+
+.filter-option input[type="radio"]:checked + .option-text {
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
+.option-text {
+    flex: 1;
+    font-size: var(--font-md);
+    color: var(--text-primary);
+}
+
+.option-count {
+    font-size: var(--font-sm);
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.filter-actions {
+    display: flex;
+    gap: var(--spacing-md);
+    margin-top: var(--spacing-xl);
+    padding-top: var(--spacing-lg);
+    border-top: 1px solid var(--gray-200);
+}
+
+/* 프로필 섹션 */
+.profiles-section {
+    padding: var(--spacing-lg);
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--spacing-lg);
+}
+
+.section-title {
+    font-size: var(--font-lg);
+    font-weight: 600;
+    margin: 0;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.title-icon {
+    font-size: var(--font-xl);
+}
+
+.view-toggle {
+    display: flex;
+    border: 1px solid var(--gray-300);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+.view-btn {
+    width: var(--touch-target);
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--bg-primary);
+    color: var(--text-secondary);
+    border: none;
+    font-size: var(--font-md);
+    transition: all var(--transition-fast);
+}
+
+.view-btn.active {
+    background-color: var(--primary-color);
+    color: var(--text-white);
+}
+
+.view-btn:not(.active):hover {
+    background-color: var(--gray-100);
+}
+
+/* 프로필 그리드 */
+.profiles-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-lg);
+}
+
+.profiles-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-lg);
+}
+
+.profiles-list .profile-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: var(--spacing-md);
+}
+
+.profiles-list .profile-image-container {
+    width: 80px;
+    height: 80px;
+    flex-shrink: 0;
+    margin-right: var(--spacing-md);
+}
+
+.profiles-list .profile-info {
+    flex: 1;
+    padding: 0;
+}
+
+.profiles-list .profile-actions {
+    padding: 0;
+    margin-left: var(--spacing-md);
+}
+
+.profiles-list .btn-interest {
+    padding: var(--spacing-sm) var(--spacing-md);
+    font-size: var(--font-sm);
+}
+
+/* 카운트다운 타이머 (리스트용) */
+.countdown-timer.warning {
+    background: linear-gradient(135deg, var(--error-color), var(--warning-color));
+    animation: pulse-warning 2s infinite;
+}
+
+@keyframes pulse-warning {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.8; }
+}
+
+.countdown-timer .expired {
+    color: var(--text-white);
+    font-weight: 600;
+    font-size: var(--font-sm);
+}
+
+/* 더 보기 섹션 */
+.load-more-section {
+    text-align: center;
+    margin-top: var(--spacing-xl);
+}
+
+/* 모달 (프로필 상세) */
+.profile-detail-content {
+    max-width: 400px;
+    width: 100%;
+}
+
+.profile-detail-image {
+    position: relative;
+    aspect-ratio: 3/4;
+    overflow: hidden;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.profile-detail-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.profile-detail-info {
+    padding: var(--spacing-lg);
+    text-align: center;
+}
+
+.profile-detail-info h2 {
+    font-size: var(--font-xl);
+    font-weight: 600;
+    margin: 0 0 var(--spacing-sm);
+    color: var(--text-primary);
+}
+
+.beach-info {
+    font-size: var(--font-md);
+    color: var(--text-secondary);
+    margin: 0 0 var(--spacing-md);
+}
+
+.introduction {
+    font-size: var(--font-md);
+    color: var(--text-primary);
+    line-height: 1.6;
+    margin: 0 0 var(--spacing-lg);
+    padding: var(--spacing-md);
+    background-color: var(--gray-50);
+    border-radius: var(--radius-md);
+}
+
+.profile-stats {
+    display: flex;
+    justify-content: center;
+    gap: var(--spacing-xl);
+    margin-bottom: var(--spacing-lg);
+}
+
+.stat {
+    text-align: center;
+}
+
+.stat-label {
+    display: block;
+    font-size: var(--font-sm);
+    color: var(--text-secondary);
+    margin-bottom: var(--spacing-xs);
+}
+
+.stat-value {
+    display: block;
+    font-size: var(--font-lg);
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.profile-detail-actions {
+    padding: var(--spacing-lg);
+    border-top: 1px solid var(--gray-200);
+}
+
+/* 스켈레톤 로딩 */
+.skeleton-container {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-md);
+}
+
+/* 반응형 디자인 */
+@media (max-width: 375px) {
+    .current-beach {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--spacing-sm);
+    }
+    
+    .beach-details {
+        width: 100%;
+    }
+    
+    .change-beach-btn {
+        align-self: flex-end;
+    }
+    
+    .profile-summary {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .my-profile-image {
+        width: 80px;
+        height: 80px;
+    }
+    
+    .profiles-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .skeleton-container {
+        grid-template-columns: 1fr;
+    }
+    
+    .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--spacing-md);
+    }
+    
+    .view-toggle {
+        align-self: flex-end;
+    }
+}
+
+@media (min-width: 768px) {
+    .userlist-container {
+        max-width: 400px;
+        margin: 0 auto;
+    }
+    
+    .profiles-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .skeleton-container {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .profiles-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .skeleton-container {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* 다크모드 지원 */
+@media (prefers-color-scheme: dark) {
+    .profile-summary {
+        background: linear-gradient(135deg, 
+            rgba(30, 136, 229, 0.1), 
+            rgba(38, 166, 154, 0.1));
+        border-color: rgba(30, 136, 229, 0.2);
+    }
+    
+    .no-profile-notice {
+        background-color: var(--gray-800);
+        border-color: var(--gray-600);
+    }
+    
+    .filter-content {
+        background-color: var(--gray-800);
+    }
+    
+    .filter-option {
+        border-color: var(--gray-600);
+        background-color: var(--gray-800);
+    }
+    
+    .filter-option:hover {
+        border-color: var(--primary-light);
+        background-color: rgba(30, 136, 229, 0.05);
+    }
+    
+    .introduction {
+        background-color: var(--gray-800);
+    }
+}
+
+/* 애니메이션 */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.profiles-grid .profile-card {
+    animation: slideInUp 0.3s ease-out;
+}
+
+.profiles-grid .profile-card:nth-child(odd) {
+    animation-delay: 0.1s;
+}
+
+.profiles-grid .profile-card:nth-child(even) {
+    animation-delay: 0.2s;
+}
+
+/* 터치 피드백 */
+@media (hover: none) and (pointer: coarse) {
+    .change-beach-btn:hover {
+        background-color: var(--gray-100);
+        color: var(--text-secondary);
+    }
+    
+    .filter-option:hover {
+        border-color: var(--gray-200);
+        background-color: var(--bg-primary);
+    }
+    
+    .view-btn:not(.active):hover {
+        background-color: var(--bg-primary);
+    }
+}
+
+/* 접근성 */
+.filter-option:focus-within {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+.view-btn:focus {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* 성능 최적화 */
+.profile-image {
+    will-change: transform;
+}
+
+.profile-card:hover .profile-image {
+    transform: scale(1.05);
+}
+
+/* Pull to Refresh 효과 개선 */
+.pull-indicator {
+    position: fixed;
+    top: -60px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 40px;
+    height: 40px;
+    background: var(--primary-color);
+    color: var(--text-white);
+    border-radius: var(--radius-round);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--font-lg);
+    opacity: 0;
+    transition: all var(--transition-normal);
+    z-index: 1001;
+}
+
+.pull-indicator.show {
+    top: 20px;
+    opacity: 1;
+}
+
+.refresh-icon {
+    animation: spin 1s linear infinite;
+}

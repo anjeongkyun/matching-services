@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ko" 
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+
+<head>
+    <th:block layout:fragment="head">
+        <meta name="description" content="해수욕장에서 만나는 익명 프로필 매칭 서비스 - 100% 익명 보장">
+        <link rel="stylesheet" type="text/css" th:href="@{/css/pages/login.css}">
+    </th:block>
+</head>
+
+<body class="login-page" 
+      th:with="pageTitle='해수욕장 매칭', hideTrustBanner=false, hideHeader=true, hideBottomNav=true">
+
+<main layout:fragment="content" class="login-container">
+    <!-- 서비스 소개 섹션 -->
+    <div class="intro-section">
+        <!-- 서비스 로고/아이콘 -->
+        <div class="service-logo">
+            <div class="logo-icon">🏖️</div>
+            <h1 class="service-title">해수욕장 매칭</h1>
+            <p class="service-subtitle">익명으로 만나는 바다 속 인연</p>
+        </div>
+        
+        <!-- 메인 메시지 -->
+        <div class="main-message">
+            <h2 class="welcome-text">안전하고 익명인<br>실시간 매칭 서비스</h2>
+            <div class="feature-list">
+                <div class="feature-item">
+                    <span class="feature-icon">🔒</span>
+                    <span class="feature-text">100% 익명 보장</span>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-icon">📸</span>
+                    <span class="feature-text">즉석 촬영만 허용</span>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-icon">⏰</span>
+                    <span class="feature-text">24시간 자동 삭제</span>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-icon">🌊</span>
+                    <span class="feature-text">해수욕장 기반 매칭</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 로그인 섹션 -->
+    <div class="login-section">
+        <!-- 신뢰 메시지 -->
+        <div class="trust-message">
+            <div class="trust-badge">
+                <span class="trust-icon">🛡️</span>
+                <div class="trust-content">
+                    <h3 class="trust-title">개인정보 걱정 없이</h3>
+                    <p class="trust-description">
+                        실명이나 개인정보는 저장하지 않습니다.<br>
+                        랜덤 닉네임으로 완전한 익명 보장!
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 카카오 로그인 버튼 -->
+        <div class="login-actions">
+            <a th:href="@{/oauth2/authorization/kakao}" class="kakao-login-btn">
+                <div class="kakao-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 3C7.58 3 4 6.25 4 10.2c0 2.52 1.65 4.73 4.1 6.05l-.95 3.47c-.06.21.06.43.27.47.07.01.14-.01.2-.05L11.15 17c.28.04.56.06.85.06 4.42 0 8-3.25 8-7.2S16.42 3 12 3z" fill="currentColor"/>
+                    </svg>
+                </div>
+                <span class="kakao-text">카카오로 3초 만에 시작하기</span>
+                <div class="login-arrow">→</div>
+            </a>
+            
+            <p class="login-note">
+                로그인하면 <a th:href="@{/terms}" class="link">이용약관</a> 및 
+                <a th:href="@{/privacy}" class="link">개인정보처리방침</a>에 동의하는 것으로 간주됩니다.
+            </p>
+        </div>
+    </div>
+    
+    <!-- 사용법 미리보기 -->
+    <div class="preview-section">
+        <h3 class="preview-title">이렇게 사용해요!</h3>
+        <div class="usage-steps">
+            <div class="step-item">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h4 class="step-title">카카오로 로그인</h4>
+                    <p class="step-description">익명 닉네임이 자동 생성돼요</p>
+                </div>
+            </div>
+            
+            <div class="step-item">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h4 class="step-title">프로필 즉석 촬영</h4>
+                    <p class="step-description">현재 해수욕장에서 바로 촬영해요</p>
+                </div>
+            </div>
+            
+            <div class="step-item">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h4 class="step-title">주변 사람들 둘러보기</h4>
+                    <p class="step-description">같은 해수욕장 사람들과 매칭해요</p>
+                </div>
+            </div>
+            
+            <div class="step-item">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h4 class="step-title">관심 표현하기</h4>
+                    <p class="step-description">익명으로 안전하게 표현해요</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 안전 정책 -->
+    <div class="safety-section">
+        <h3 class="safety-title">
+            <span class="safety-icon">🔐</span>
+            안전한 매칭을 위한 정책
+        </h3>
+        <div class="safety-policies">
+            <div class="policy-item">
+                <span class="policy-icon">✅</span>
+                <span class="policy-text">프로필은 24시간 후 자동 삭제됩니다</span>
+            </div>
+            <div class="policy-item">
+                <span class="policy-icon">✅</span>
+                <span class="policy-text">즉석 촬영만 허용, 앨범 업로드 금지</span>
+            </div>
+            <div class="policy-item">
+                <span class="policy-icon">✅</span>
+                <span class="policy-text">실명이나 연락처는 절대 공개되지 않음</span>
+            </div>
+            <div class="policy-item">
+                <span class="policy-icon">✅</span>
+                <span class="policy-text">부적절한 콘텐츠 신고 및 차단 기능</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 하단 정보 -->
+    <div class="footer-info">
+        <div class="app-info">
+            <p class="version">v1.0.0 Beta</p>
+            <p class="made-for">한국 해수욕장 전용 매칭 서비스</p>
+        </div>
+        
+        <div class="contact-info">
+            <a th:href="@{/help}" class="info-link">사용법 안내</a>
+            <span class="divider">|</span>
+            <a th:href="@{/contact}" class="info-link">문의하기</a>
+            <span class="divider">|</span>
+            <a th:href="@{/report}" class="info-link">신고하기</a>
+        </div>
+    </div>
+</main>
+
+<th:block layout:fragment="scripts">
+    <script>
+        // 로그인 페이지 인터랙션
+        document.addEventListener('DOMContentLoaded', function() {
+            // 카카오 로그인 버튼 클릭 효과
+            const kakaoBtn = document.querySelector('.kakao-login-btn');
+            if (kakaoBtn) {
+                kakaoBtn.addEventListener('click', function() {
+                    // 로딩 상태 표시
+                    showLoading('카카오 로그인 중...');
+                });
+            }
+            
+            // 스크롤 시 헤더 효과
+            let lastScrollTop = 0;
+            window.addEventListener('scroll', function() {
+                const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+                const trustBanner = document.querySelector('.trust-banner');
+                
+                if (trustBanner) {
+                    if (scrollTop > lastScrollTop && scrollTop > 100) {
+                        // 스크롤 다운 - 배너 숨기기
+                        trustBanner.style.transform = 'translateY(-100%)';
+                    } else {
+                        // 스크롤 업 - 배너 보이기
+                        trustBanner.style.transform = 'translateY(0)';
+                    }
+                }
+                lastScrollTop = scrollTop;
+            });
+            
+            // 에러 메시지가 있다면 표시
+            const urlParams = new URLSearchParams(window.location.search);
+            const error = urlParams.get('error');
+            if (error) {
+                let errorMessage = '로그인 중 오류가 발생했습니다.';
+                if (error === 'access_denied') {
+                    errorMessage = '로그인이 취소되었습니다.';
+                } else if (error === 'server_error') {
+                    errorMessage = '서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
+                }
+                showToast(errorMessage, 'error');
+            }
+            
+            // 성공 메시지가 있다면 표시
+            const success = urlParams.get('logout');
+            if (success === 'success') {
+                showToast('로그아웃되었습니다. 안전한 하루 되세요! 👋', 'success');
+            }
+        });
+        
+        // 페이지 애니메이션 효과
+        function initPageAnimations() {
+            const animateElements = document.querySelectorAll('.intro-section, .login-section, .preview-section, .safety-section');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                    }
+                });
+            }, { threshold: 0.1 });
+            
+            animateElements.forEach(el => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(20px)';
+                el.style.transition = 'all 0.6s ease-out';
+                observer.observe(el);
+            });
+        }
+        
+        // 페이지 로드 완료 시 애니메이션 시작
+        window.addEventListener('load', initPageAnimations);
+    </script>
+</th:block>
+
+</html>

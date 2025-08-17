@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: matching-services-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword123
+      MYSQL_DATABASE: matching_services
+      MYSQL_USER: matching_user
+      MYSQL_PASSWORD: matching_password123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    restart: unless-stopped
+    networks:
+      - matching-network
+
+  # 개발용 phpMyAdmin (선택사항)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: matching-services-phpmyadmin
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: matching_user
+      PMA_PASSWORD: matching_password123
+    ports:
+      - "8080:80"
+    depends_on:
+      - mysql
+    networks:
+      - matching-network
+
+volumes:
+  mysql_data:
+
+networks:
+  matching-network:
+    driver: bridge

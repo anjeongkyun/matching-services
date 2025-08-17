@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ko" 
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+
+<head>
+    <th:block layout:fragment="head">
+        <meta name="description" content="즉석 카메라 촬영으로 프로필 등록 - 24시간 후 자동 삭제">
+        <link rel="stylesheet" type="text/css" th:href="@{/css/pages/profile-register.css}">
+    </th:block>
+</head>
+
+<body class="profile-register-page" 
+      th:with="pageTitle='프로필 등록', showBackButton=true, hideBottomNav=true, pageName='profile-register'">
+
+<main layout:fragment="content" class="register-container">
+    <!-- 안내 메시지 -->
+    <div class="intro-message">
+        <div class="message-content">
+            <h2 class="message-title">
+                <span class="title-icon">📸</span>
+                즉석 촬영으로 프로필 등록
+            </h2>
+            <p class="message-description">
+                현재 해수욕장에서 바로 촬영한 사진으로만 프로필 등록이 가능합니다.<br>
+                <strong>앨범에서 선택은 불가능</strong>하며, <strong>24시간 후 자동 삭제</strong>됩니다.
+            </p>
+            <div class="safety-reminder">
+                <span class="reminder-icon">🔒</span>
+                <span class="reminder-text">100% 익명 보장 · 개인정보 저장 안함</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 프로필 등록 폼 -->
+    <form id="profileForm" class="profile-form" enctype="multipart/form-data" th:action="@{/api/profiles}" method="post">
+        <!-- 해수욕장 선택 -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <span class="section-icon">🏖️</span>
+                현재 계신 해수욕장을 선택해주세요
+            </h3>
+            
+            <div th:replace="~{layout/fragments :: beachSelector(${selectedBeach})}"></div>
+            
+            <div class="beach-help">
+                <p class="help-text">
+                    <span class="help-icon">💡</span>
+                    정확한 위치를 선택해야 같은 해수욕장 사용자들과 매칭됩니다.
+                </p>
+            </div>
+        </div>
+        
+        <!-- 카메라 촬영 섹션 -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <span class="section-icon">📷</span>
+                프로필 사진 촬영
+            </h3>
+            
+            <div th:replace="~{layout/fragments :: cameraCapture}"></div>
+            
+            <!-- 촬영 안내 -->
+            <div class="camera-guidelines">
+                <h4 class="guidelines-title">촬영 가이드라인</h4>
+                <div class="guidelines-list">
+                    <div class="guideline-item">
+                        <span class="guideline-icon">✅</span>
+                        <span class="guideline-text">밝은 곳에서 촬영하세요</span>
+                    </div>
+                    <div class="guideline-item">
+                        <span class="guideline-icon">✅</span>
+                        <span class="guideline-text">얼굴이 명확히 보이도록 하세요</span>
+                    </div>
+                    <div class="guideline-item">
+                        <span class="guideline-icon">✅</span>
+                        <span class="guideline-text">자연스러운 표정을 지으세요</span>
+                    </div>
+                    <div class="guideline-item">
+                        <span class="guideline-icon">❌</span>
+                        <span class="guideline-text">부적절한 내용은 금지됩니다</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 프로필 정보 입력 -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <span class="section-icon">✏️</span>
+                간단한 소개 (선택사항)
+            </h3>
+            
+            <div class="form-group">
+                <label for="introduction" class="form-label">
+                    한 줄 소개
+                    <span class="optional-badge">선택</span>
+                </label>
+                <textarea 
+                    id="introduction" 
+                    name="introduction" 
+                    class="form-textarea"
+                    placeholder="예: 바다가 너무 좋아요! 같이 산책하실래요? 😊"
+                    maxlength="100"
+                    rows="3"></textarea>
+                <div class="char-counter">
+                    <span id="charCount">0</span>/100자
+                </div>
+            </div>
+            
+            <div class="intro-examples">
+                <h4 class="examples-title">💡 소개 예시</h4>
+                <div class="example-tags">
+                    <button type="button" class="example-tag" data-text="바다보며 산책하실 분! 🌊">바다 산책</button>
+                    <button type="button" class="example-tag" data-text="사진 찍어주실 분 구해요 📸">사진 촬영</button>
+                    <button type="button" class="example-tag" data-text="맛있는 곳 같이 가요! 🍽️">맛집 탐방</button>
+                    <button type="button" class="example-tag" data-text="여행 중이에요! 놀러와요 ✈️">여행 중</button>
+                    <button type="button" class="example-tag" data-text="친구들과 놀고 있어요 👥">친구들과</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 개인정보 동의 -->
+        <div class="form-section">
+            <div class="consent-section">
+                <h3 class="section-title">
+                    <span class="section-icon">📋</span>
+                    이용 동의
+                </h3>
+                
+                <div class="consent-items">
+                    <label class="consent-item">
+                        <input type="checkbox" id="agreeTerms" name="agreeTerms" class="consent-checkbox" required>
+                        <span class="consent-checkmark"></span>
+                        <div class="consent-content">
+                            <span class="consent-title">이용약관 동의 (필수)</span>
+                            <a th:href="@{/terms}" class="consent-link" target="_blank">내용 보기</a>
+                        </div>
+                    </label>
+                    
+                    <label class="consent-item">
+                        <input type="checkbox" id="agreePrivacy" name="agreePrivacy" class="consent-checkbox" required>
+                        <span class="consent-checkmark"></span>
+                        <div class="consent-content">
+                            <span class="consent-title">개인정보 처리방침 동의 (필수)</span>
+                            <a th:href="@{/privacy}" class="consent-link" target="_blank">내용 보기</a>
+                        </div>
+                    </label>
+                    
+                    <label class="consent-item">
+                        <input type="checkbox" id="agreeMarketing" name="agreeMarketing" class="consent-checkbox">
+                        <span class="consent-checkmark"></span>
+                        <div class="consent-content">
+                            <span class="consent-title">마케팅 수신 동의 (선택)</span>
+                            <span class="consent-description">새로운 기능 및 이벤트 알림</span>
+                        </div>
+                    </label>
+                </div>
+                
+                <div class="privacy-notice">
+                    <div class="notice-content">
+                        <span class="notice-icon">🔐</span>
+                        <div class="notice-text">
+                            <strong>개인정보 보호 약속</strong><br>
+                            실명, 연락처, 위치정보는 저장하지 않습니다.<br>
+                            프로필은 24시간 후 완전히 삭제됩니다.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 등록 버튼 -->
+        <div class="form-actions">
+            <button type="submit" id="submitBtn" class="btn btn-primary btn-large btn-full" disabled>
+                <span class="btn-icon">🚀</span>
+                <span class="btn-text">프로필 등록하기</span>
+            </button>
+            
+            <div class="expiry-notice">
+                <span class="notice-icon">⏰</span>
+                <span class="notice-text">등록 후 24시간 뒤 자동 만료됩니다</span>
+            </div>
+        </div>
+    </form>
+    
+    <!-- 에러/성공 메시지 영역 -->
+    <div id="messageContainer" class="message-container"></div>
+</main>
+
+<th:block layout:fragment="scripts">
+    <script th:src="@{/js/camera.js}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initProfileRegister();
+        });
+        
+        function initProfileRegister() {
+            // 폼 요소들
+            const form = document.getElementById('profileForm');
+            const submitBtn = document.getElementById('submitBtn');
+            const agreeTerms = document.getElementById('agreeTerms');
+            const agreePrivacy = document.getElementById('agreePrivacy');
+            const introTextarea = document.getElementById('introduction');
+            const charCount = document.getElementById('charCount');
+            
+            // 문자 수 카운터
+            if (introTextarea && charCount) {
+                introTextarea.addEventListener('input', function() {
+                    const count = this.value.length;
+                    charCount.textContent = count;
+                    
+                    if (count > 80) {
+                        charCount.style.color = 'var(--warning-color)';
+                    } else {
+                        charCount.style.color = 'var(--text-secondary)';
+                    }
+                });
+            }
+            
+            // 예시 태그 클릭 이벤트
+            const exampleTags = document.querySelectorAll('.example-tag');
+            exampleTags.forEach(tag => {
+                tag.addEventListener('click', function() {
+                    const text = this.dataset.text;
+                    if (introTextarea) {
+                        introTextarea.value = text;
+                        introTextarea.dispatchEvent(new Event('input'));
+                        introTextarea.focus();
+                    }
+                });
+            });
+            
+            // 동의 체크박스 변경 이벤트
+            function checkFormValidity() {
+                const hasPhoto = document.querySelector('#capturedImage') && 
+                               document.querySelector('#capturedImage').src;
+                const beachSelected = document.querySelector('input[name="beach"]:checked');
+                const termsAgreed = agreeTerms && agreeTerms.checked;
+                const privacyAgreed = agreePrivacy && agreePrivacy.checked;
+                
+                const isValid = hasPhoto && beachSelected && termsAgreed && privacyAgreed;
+                
+                if (submitBtn) {
+                    submitBtn.disabled = !isValid;
+                    if (isValid) {
+                        submitBtn.classList.add('ready');
+                    } else {
+                        submitBtn.classList.remove('ready');
+                    }
+                }
+            }
+            
+            // 체크박스 이벤트 리스너
+            if (agreeTerms) agreeTerms.addEventListener('change', checkFormValidity);
+            if (agreePrivacy) agreePrivacy.addEventListener('change', checkFormValidity);
+            
+            // 해수욕장 선택 이벤트
+            const beachRadios = document.querySelectorAll('input[name="beach"]');
+            beachRadios.forEach(radio => {
+                radio.addEventListener('change', checkFormValidity);
+            });
+            
+            // 사진 촬영 완료 이벤트 (camera.js에서 트리거)
+            document.addEventListener('photoTaken', checkFormValidity);
+            
+            // 폼 제출 이벤트
+            if (form) {
+                form.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    
+                    if (submitBtn.disabled) {
+                        return;
+                    }
+                    
+                    try {
+                        // 로딩 상태
+                        showLoading('프로필 등록 중...');
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<span class="spinner-small"></span> 등록 중...';
+                        
+                        // FormData 생성
+                        const formData = new FormData();
+                        
+                        // 사진 데이터 추가
+                        const capturedImage = document.querySelector('#capturedImage');
+                        if (capturedImage && capturedImage.src) {
+                            const blob = await fetch(capturedImage.src).then(r => r.blob());
+                            formData.append('profileImage', blob, 'profile.jpg');
+                        }
+                        
+                        // 기타 데이터 추가
+                        const selectedBeach = document.querySelector('input[name="beach"]:checked');
+                        if (selectedBeach) {
+                            formData.append('beachCode', selectedBeach.value);
+                        }
+                        
+                        if (introTextarea && introTextarea.value.trim()) {
+                            formData.append('introduction', introTextarea.value.trim());
+                        }
+                        
+                        formData.append('agreeMarketing', document.getElementById('agreeMarketing').checked);
+                        
+                        // API 호출
+                        const response = await fetch('/api/profiles', {
+                            method: 'POST',
+                            body: formData,
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        });
+                        
+                        const result = await response.json();
+                        
+                        if (response.ok) {
+                            // 성공
+                            showToast('프로필이 성공적으로 등록되었습니다! 🎉', 'success');
+                            
+                            // 3초 후 홈으로 이동
+                            setTimeout(() => {
+                                window.location.href = '/';
+                            }, 3000);
+                            
+                        } else {
+                            // 에러
+                            throw new Error(result.message || '프로필 등록에 실패했습니다.');
+                        }
+                        
+                    } catch (error) {
+                        console.error('Profile registration error:', error);
+                        showToast(error.message || '프로필 등록 중 오류가 발생했습니다.', 'error');
+                        
+                        // 버튼 복원
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<span class="btn-icon">🚀</span><span class="btn-text">프로필 등록하기</span>';
+                        
+                    } finally {
+                        hideLoading();
+                    }
+                });
+            }
+            
+            // 초기 유효성 검사
+            checkFormValidity();
+        }
+        
+        // 페이지 이탈 경고
+        let hasUnsavedChanges = false;
+        
+        document.addEventListener('input', function() {
+            hasUnsavedChanges = true;
+        });
+        
+        document.addEventListener('change', function() {
+            hasUnsavedChanges = true;
+        });
+        
+        window.addEventListener('beforeunload', function(e) {
+            if (hasUnsavedChanges) {
+                e.preventDefault();
+                e.returnValue = '작성 중인 내용이 있습니다. 정말 나가시겠습니까?';
+                return e.returnValue;
+            }
+        });
+        
+        // 성공적으로 제출되면 경고 해제
+        document.addEventListener('profileSubmitted', function() {
+            hasUnsavedChanges = false;
+        });
+    </script>
+</th:block>
+
+</html>

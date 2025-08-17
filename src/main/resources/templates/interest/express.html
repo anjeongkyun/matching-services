@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ko" 
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+
+<head>
+    <th:block layout:fragment="head">
+        <meta name="description" content="관심 표현 관리 - 익명 매칭 서비스">
+        <link rel="stylesheet" type="text/css" th:href="@{/css/pages/interest.css}">
+    </th:block>
+</head>
+
+<body class="interest-page" 
+      th:with="pageTitle='관심 표현', currentPage='interest', showBackButton=true, pageName='interest'">
+
+<main layout:fragment="content" class="interest-container">
+    <!-- 탭 네비게이션 -->
+    <div class="tab-navigation">
+        <button class="tab-btn active" data-tab="received" id="receivedTab">
+            <span class="tab-icon">💖</span>
+            <span class="tab-text">받은 관심</span>
+            <span class="tab-badge" th:if="${receivedCount > 0}" th:text="${receivedCount}">3</span>
+        </button>
+        <button class="tab-btn" data-tab="sent" id="sentTab">
+            <span class="tab-icon">💌</span>
+            <span class="tab-text">보낸 관심</span>
+            <span class="tab-badge" th:if="${sentCount > 0}" th:text="${sentCount}">5</span>
+        </button>
+    </div>
+    
+    <!-- 받은 관심 표현 탭 -->
+    <div class="tab-content active" id="receivedContent">
+        <div class="tab-header">
+            <div class="header-info">
+                <h2 class="tab-title">
+                    <span class="title-icon">💖</span>
+                    나에게 관심을 보낸 사람들
+                </h2>
+                <p class="tab-description">
+                    익명으로 전달된 관심 표현을 확인하고 서로의 관심을 표현해보세요.
+                </p>
+            </div>
+            
+            <div class="interest-stats">
+                <div class="stat-item">
+                    <span class="stat-number" th:text="${receivedCount}">3</span>
+                    <span class="stat-label">받은 관심</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number" th:text="${mutualCount}">1</span>
+                    <span class="stat-label">서로 관심</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 받은 관심 리스트 -->
+        <div class="interest-list" th:if="${!receivedInterests.empty}">
+            <div class="interest-item" th:each="interest : ${receivedInterests}">
+                <div class="interest-profile">
+                    <div class="profile-image-container">
+                        <img th:src="@{'/api/profiles/image/' + ${interest.fromProfileId}}" 
+                             th:alt="${interest.fromNickname + '님의 프로필'}" 
+                             class="profile-image">
+                        <div class="mutual-badge" th:if="${interest.isMutual}">
+                            <span class="mutual-icon">💕</span>
+                        </div>
+                    </div>
+                    
+                    <div class="profile-info">
+                        <h3 class="profile-nickname" th:text="${interest.fromNickname}">파도123</h3>
+                        <p class="profile-beach" th:text="${interest.beachName}">속초해수욕장</p>
+                        <div class="interest-time">
+                            <span class="time-icon">⏰</span>
+                            <span class="time-text" th:text="${#temporals.format(interest.createdAt, 'MM/dd HH:mm')}">07/15 14:30</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="interest-actions">
+                    <div class="mutual-status" th:if="${interest.isMutual}">
+                        <div class="mutual-message">
+                            <span class="mutual-heart">💕</span>
+                            <span class="mutual-text">서로 관심 있어요!</span>
+                        </div>
+                        <button class="btn btn-primary btn-small" 
+                                th:onclick="'showContactInfo(' + ${interest.fromProfileId} + ')'">
+                            <span class="btn-icon">💬</span>
+                            <span class="btn-text">연결하기</span>
+                        </button>
+                    </div>
+                    
+                    <div class="pending-status" th:unless="${interest.isMutual}">
+                        <button class="btn btn-interest" 
+                                th:if="${!interest.hasResponded}"
+                                th:onclick="'expressBackInterest(' + ${interest.fromProfileId} + ')'">
+                            <span class="btn-icon">💖</span>
+                            <span class="btn-text">나도 관심 있어요</span>
+                        </button>
+                        
+                        <div class="already-sent" th:if="${interest.hasResponded && !interest.isMutual}">
+                            <span class="sent-icon">💌</span>
+                            <span class="sent-text">관심 표현 완료</span>
+                        </div>
+                        
+                        <button class="btn btn-outline btn-small" 
+                                th:onclick="'viewProfile(' + ${interest.fromProfileId} + ')'">
+                            <span class="btn-icon">👁</span>
+                            <span class="btn-text">프로필 보기</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 받은 관심 없음 -->
+        <div class="empty-state" th:if="${receivedInterests.empty}">
+            <div th:replace="~{layout/fragments :: emptyState('💝', '아직 받은 관심 표현이 없어요', '프로필을 등록하고 다른 사용자들에게 어필해보세요!', '프로필 등록하기', '/profile/register')}"></div>
+        </div>
+    </div>
+    
+    <!-- 보낸 관심 표현 탭 -->
+    <div class="tab-content" id="sentContent">
+        <div class="tab-header">
+            <div class="header-info">
+                <h2 class="tab-title">
+                    <span class="title-icon">💌</span>
+                    내가 관심을 보낸 사람들
+                </h2>
+                <p class="tab-description">
+                    보낸 관심 표현의 상태를 확인하고 서로의 매칭을 기다려보세요.
+                </p>
+            </div>
+            
+            <div class="interest-stats">
+                <div class="stat-item">
+                    <span class="stat-number" th:text="${sentCount}">5</span>
+                    <span class="stat-label">보낸 관심</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number" th:text="${mutualCount}">1</span>
+                    <span class="stat-label">서로 관심</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 보낸 관심 리스트 -->
+        <div class="interest-list" th:if="${!sentInterests.empty}">
+            <div class="interest-item" th:each="interest : ${sentInterests}">
+                <div class="interest-profile">
+                    <div class="profile-image-container">
+                        <img th:src="@{'/api/profiles/image/' + ${interest.toProfileId}}" 
+                             th:alt="${interest.toNickname + '님의 프로필'}" 
+                             class="profile-image">
+                        <div class="status-indicator" th:classappend="${interest.isMutual} ? 'mutual' : 'pending'">
+                            <span th:text="${interest.isMutual} ? '💕' : '💌'">💌</span>
+                        </div>
+                    </div>
+                    
+                    <div class="profile-info">
+                        <h3 class="profile-nickname" th:text="${interest.toNickname}">바다456</h3>
+                        <p class="profile-beach" th:text="${interest.beachName}">양양해수욕장</p>
+                        <div class="interest-time">
+                            <span class="time-icon">⏰</span>
+                            <span class="time-text" th:text="${#temporals.format(interest.createdAt, 'MM/dd HH:mm')}">07/15 14:30</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="interest-status">
+                    <div class="status-badge" th:if="${interest.isMutual}" class="mutual">
+                        <span class="badge-icon">💕</span>
+                        <span class="badge-text">서로 관심!</span>
+                    </div>
+                    
+                    <div class="status-badge pending" th:unless="${interest.isMutual}">
+                        <span class="badge-icon">⏳</span>
+                        <span class="badge-text">답변 대기 중</span>
+                    </div>
+                    
+                    <button class="btn btn-outline btn-small" 
+                            th:onclick="'viewProfile(' + ${interest.toProfileId} + ')'">
+                        <span class="btn-icon">👁</span>
+                        <span class="btn-text">프로필 보기</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 보낸 관심 없음 -->
+        <div class="empty-state" th:if="${sentInterests.empty}">
+            <div th:replace="~{layout/fragments :: emptyState('💌', '아직 보낸 관심 표현이 없어요', '마음에 드는 프로필을 찾아 관심을 표현해보세요!', '프로필 둘러보기', '/')}"></div>
+        </div>
+    </div>
+    
+    <!-- 연결하기 모달 -->
+    <div class="modal-overlay" id="connectionModal">
+        <div class="modal-content connection-modal">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <span class="title-icon">💕</span>
+                    서로 관심이 있어요!
+                </h3>
+                <button class="modal-close" onclick="closeConnectionModal()">×</button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="connection-message">
+                    <div class="connection-illustration">
+                        <div class="profile-pair">
+                            <div class="my-profile">
+                                <img id="myProfileImage" th:src="@{'/api/profiles/image/' + ${currentUser?.profileId}}" 
+                                     alt="내 프로필" class="connection-profile-image">
+                                <span class="connection-nickname" th:text="${currentUser?.nickname}">나</span>
+                            </div>
+                            <div class="heart-bridge">
+                                <span class="heart-animation">💕</span>
+                            </div>
+                            <div class="their-profile">
+                                <img id="theirProfileImage" alt="상대방 프로필" class="connection-profile-image">
+                                <span id="theirNickname" class="connection-nickname">상대방</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="connection-info">
+                        <h4 class="info-title">이제 어떻게 할까요?</h4>
+                        <p class="info-description">
+                            익명성을 유지하면서 안전하게 소통을 시작해보세요.<br>
+                            개인정보는 절대 공개되지 않습니다.
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="connection-options">
+                    <div class="option-item">
+                        <div class="option-icon">💬</div>
+                        <div class="option-content">
+                            <h5 class="option-title">익명 채팅 시작</h5>
+                            <p class="option-description">닉네임으로만 대화하며 천천히 알아가세요</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="startAnonymousChat()">
+                            시작하기
+                        </button>
+                    </div>
+                    
+                    <div class="option-item">
+                        <div class="option-icon">📱</div>
+                        <div class="option-content">
+                            <h5 class="option-title">연락처 교환</h5>
+                            <p class="option-description">서로 동의 하에 카카오톡 ID 교환</p>
+                        </div>
+                        <button class="btn btn-outline" onclick="exchangeContact()">
+                            교환하기
+                        </button>
+                    </div>
+                    
+                    <div class="option-item">
+                        <div class="option-icon">🏖️</div>
+                        <div class="option-content">
+                            <h5 class="option-title">만남 장소 제안</h5>
+                            <p class="option-description">같은 해수욕장에서 안전한 만남</p>
+                        </div>
+                        <button class="btn btn-secondary" onclick="suggestMeeting()">
+                            제안하기
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <div class="safety-notice">
+                    <span class="notice-icon">🔒</span>
+                    <span class="notice-text">안전한 소통을 위해 개인정보 보호 가이드라인을 준수해주세요</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 프로필 상세 모달 -->
+    <div class="modal-overlay" id="profileModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">프로필 상세</h3>
+                <button class="modal-close" onclick="closeProfileModal()">×</button>
+            </div>
+            <div class="modal-body" id="profileModalBody">
+                <!-- 동적으로 로드될 프로필 내용 -->
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block layout:fragment="scripts">
+    <script>
+        let currentConnectingProfileId = null;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            initInterestPage();
+        });
+        
+        function initInterestPage() {
+            // 탭 전환 이벤트
+            initTabNavigation();
+            
+            // 실시간 업데이트 (1분마다)
+            setInterval(refreshInterests, 60000);
+            
+            // 알림 확인 (새로운 관심 표현)
+            checkNewInterests();
+        }
+        
+        function initTabNavigation() {
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const targetTab = this.dataset.tab;
+                    
+                    // 탭 버튼 활성화
+                    tabBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // 탭 컨텐츠 활성화
+                    tabContents.forEach(content => {
+                        if (content.id === targetTab + 'Content') {
+                            content.classList.add('active');
+                        } else {
+                            content.classList.remove('active');
+                        }
+                    });
+                    
+                    // URL 업데이트
+                    const url = new URL(window.location);
+                    url.searchParams.set('tab', targetTab);
+                    window.history.replaceState({}, '', url);
+                });
+            });
+            
+            // URL에서 탭 복원
+            const urlParams = new URLSearchParams(window.location.search);
+            const activeTab = urlParams.get('tab');
+            if (activeTab && (activeTab === 'sent' || activeTab === 'received')) {
+                const tabBtn = document.querySelector(`[data-tab="${activeTab}"]`);
+                if (tabBtn) {
+                    tabBtn.click();
+                }
+            }
+        }
+        
+        async function expressBackInterest(profileId) {
+            try {
+                showLoading('관심 표현 중...');
+                
+                const response = await fetch(`/api/interests/${profileId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    if (result.isMutual) {
+                        showToast('서로 관심이 있어요! 💕 연결 옵션을 확인해보세요.', 'success');
+                        
+                        // 페이지 새로고침하여 상호 관심 상태 반영
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 2000);
+                    } else {
+                        showToast('관심을 표현했습니다! 💖', 'success');
+                        
+                        // 해당 아이템의 상태 업데이트
+                        updateInterestItemStatus(profileId, false);
+                    }
+                } else {
+                    throw new Error(result.message);
+                }
+                
+            } catch (error) {
+                console.error('Express back interest error:', error);
+                showToast(error.message || '관심 표현 중 오류가 발생했습니다', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        function updateInterestItemStatus(profileId, isMutual) {
+            const interestItem = document.querySelector(`[onclick*="${profileId}"]`).closest('.interest-item');
+            if (interestItem) {
+                const actions = interestItem.querySelector('.interest-actions');
+                
+                if (isMutual) {
+                    actions.innerHTML = `
+                        <div class="mutual-status">
+                            <div class="mutual-message">
+                                <span class="mutual-heart">💕</span>
+                                <span class="mutual-text">서로 관심 있어요!</span>
+                            </div>
+                            <button class="btn btn-primary btn-small" onclick="showContactInfo(${profileId})">
+                                <span class="btn-icon">💬</span>
+                                <span class="btn-text">연결하기</span>
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    const pendingStatus = actions.querySelector('.pending-status');
+                    if (pendingStatus) {
+                        pendingStatus.innerHTML = `
+                            <div class="already-sent">
+                                <span class="sent-icon">💌</span>
+                                <span class="sent-text">관심 표현 완료</span>
+                            </div>
+                            <button class="btn btn-outline btn-small" onclick="viewProfile(${profileId})">
+                                <span class="btn-icon">👁</span>
+                                <span class="btn-text">프로필 보기</span>
+                            </button>
+                        `;
+                    }
+                }
+            }
+        }
+        
+        function showContactInfo(profileId) {
+            currentConnectingProfileId = profileId;
+            
+            // 상대방 프로필 정보 로드
+            loadConnectionProfile(profileId);
+            
+            const modal = document.getElementById('connectionModal');
+            modal.classList.add('show');
+        }
+        
+        async function loadConnectionProfile(profileId) {
+            try {
+                const response = await fetch(`/api/profiles/${profileId}/summary`);
+                const profile = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('theirProfileImage').src = `/api/profiles/image/${profileId}`;
+                    document.getElementById('theirNickname').textContent = profile.nickname;
+                }
+            } catch (error) {
+                console.error('Load connection profile error:', error);
+            }
+        }
+        
+        function viewProfile(profileId) {
+            // 프로필 상세 모달 표시
+            loadProfileDetail(profileId);
+            
+            const modal = document.getElementById('profileModal');
+            modal.classList.add('show');
+        }
+        
+        async function loadProfileDetail(profileId) {
+            try {
+                showLoading('프로필 로딩 중...');
+                
+                const response = await fetch(`/api/profiles/${profileId}/detail`);
+                const profile = await response.json();
+                
+                if (response.ok) {
+                    const modalBody = document.getElementById('profileModalBody');
+                    modalBody.innerHTML = `
+                        <div class="profile-detail-content">
+                            <div class="profile-image-section">
+                                <img src="/api/profiles/image/${profileId}" alt="${profile.nickname}님의 프로필" class="detail-profile-image">
+                            </div>
+                            <div class="profile-info-section">
+                                <h3 class="detail-nickname">${profile.nickname}</h3>
+                                <p class="detail-beach">${profile.beachName}</p>
+                                ${profile.introduction ? `<p class="detail-introduction">${profile.introduction}</p>` : ''}
+                                <div class="detail-stats">
+                                    <div class="stat-item">
+                                        <span class="stat-label">조회수</span>
+                                        <span class="stat-value">${profile.viewCount}</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">관심 표현</span>
+                                        <span class="stat-value">${profile.interestCount}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Load profile detail error:', error);
+                closeProfileModal();
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function refreshInterests() {
+            try {
+                const response = await fetch('/api/interests/refresh', {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.hasNewInterests) {
+                    // 새로운 관심 표현이 있으면 배지 업데이트
+                    updateInterestBadges(data);
+                    
+                    // 현재 받은 관심 탭이 활성화된 경우에만 알림
+                    if (document.getElementById('receivedContent').classList.contains('active')) {
+                        showToast('새로운 관심 표현이 도착했어요! 💖', 'success');
+                    }
+                }
+            } catch (error) {
+                console.error('Refresh interests error:', error);
+            }
+        }
+        
+        function updateInterestBadges(data) {
+            const receivedBadge = document.querySelector('#receivedTab .tab-badge');
+            const sentBadge = document.querySelector('#sentTab .tab-badge');
+            
+            if (data.receivedCount > 0) {
+                if (receivedBadge) {
+                    receivedBadge.textContent = data.receivedCount;
+                } else {
+                    const tab = document.getElementById('receivedTab');
+                    const badge = document.createElement('span');
+                    badge.className = 'tab-badge';
+                    badge.textContent = data.receivedCount;
+                    tab.appendChild(badge);
+                }
+            }
+            
+            if (data.sentCount > 0) {
+                if (sentBadge) {
+                    sentBadge.textContent = data.sentCount;
+                } else {
+                    const tab = document.getElementById('sentTab');
+                    const badge = document.createElement('span');
+                    badge.className = 'tab-badge';
+                    badge.textContent = data.sentCount;
+                    tab.appendChild(badge);
+                }
+            }
+        }
+        
+        function checkNewInterests() {
+            // 새로운 관심 표현 알림 확인
+            const urlParams = new URLSearchParams(window.location.search);
+            const newInterest = urlParams.get('new');
+            
+            if (newInterest === 'true') {
+                showToast('새로운 관심 표현이 도착했어요! 💖', 'success');
+                
+                // URL에서 파라미터 제거
+                const url = new URL(window.location);
+                url.searchParams.delete('new');
+                window.history.replaceState({}, '', url);
+            }
+        }
+        
+        // 연결 옵션 함수들
+        async function startAnonymousChat() {
+            try {
+                showLoading('채팅방 생성 중...');
+                
+                const response = await fetch(`/api/chat/start/${currentConnectingProfileId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showToast('채팅방이 생성되었습니다! 💬', 'success');
+                    
+                    // 채팅 페이지로 이동
+                    setTimeout(() => {
+                        window.location.href = `/chat/${result.chatRoomId}`;
+                    }, 1500);
+                } else {
+                    throw new Error(result.message);
+                }
+                
+            } catch (error) {
+                console.error('Start chat error:', error);
+                showToast(error.message || '채팅방 생성 중 오류가 발생했습니다', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function exchangeContact() {
+            try {
+                showLoading('연락처 교환 요청 중...');
+                
+                const response = await fetch(`/api/contact/exchange/${currentConnectingProfileId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showToast('연락처 교환 요청을 보냈습니다! 📱', 'success');
+                    closeConnectionModal();
+                } else {
+                    throw new Error(result.message);
+                }
+                
+            } catch (error) {
+                console.error('Exchange contact error:', error);
+                showToast(error.message || '연락처 교환 요청 중 오류가 발생했습니다', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function suggestMeeting() {
+            try {
+                showLoading('만남 제안 중...');
+                
+                const response = await fetch(`/api/meeting/suggest/${currentConnectingProfileId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showToast('만남을 제안했습니다! 🏖️', 'success');
+                    closeConnectionModal();
+                } else {
+                    throw new Error(result.message);
+                }
+                
+            } catch (error) {
+                console.error('Suggest meeting error:', error);
+                showToast(error.message || '만남 제안 중 오류가 발생했습니다', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        function closeConnectionModal() {
+            const modal = document.getElementById('connectionModal');
+            modal.classList.remove('show');
+            currentConnectingProfileId = null;
+        }
+        
+        function closeProfileModal() {
+            const modal = document.getElementById('profileModal');
+            modal.classList.remove('show');
+        }
+        
+        // 모달 외부 클릭 시 닫기
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('modal-overlay')) {
+                if (e.target.id === 'connectionModal') {
+                    closeConnectionModal();
+                } else if (e.target.id === 'profileModal') {
+                    closeProfileModal();
+                }
+            }
+        });
+    </script>
+</th:block>
+
+</html>

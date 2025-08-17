@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ko" 
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+
+<head>
+    <th:block layout:fragment="head">
+        <meta name="description" content="해수욕장별 프로필 둘러보기 - 익명 매칭 서비스">
+        <link rel="stylesheet" type="text/css" th:href="@{/css/pages/userlist.css}">
+    </th:block>
+</head>
+
+<body class="userlist-page" 
+      th:with="pageTitle='둘러보기', currentPage='home', showStatusBar=true, pageName='userlist'">
+
+<th:block layout:fragment="headerActions">
+    <button class="action-btn" id="refreshBtn" title="새로고침">
+        <span class="icon">🔄</span>
+    </button>
+    <button class="action-btn" id="filterBtn" title="필터">
+        <span class="icon">🔍</span>
+    </button>
+</th:block>
+
+<main layout:fragment="content" class="userlist-container">
+    <!-- 현재 상태 정보 -->
+    <div class="status-info">
+        <div class="current-beach">
+            <span class="beach-icon">🏖️</span>
+            <div class="beach-details">
+                <h2 class="beach-name" th:text="${currentBeach?.name ?: '전체 해수욕장'}">속초해수욕장</h2>
+                <p class="beach-status">
+                    <span class="status-dot online"></span>
+                    <span th:text="'현재 ' + ${activeUserCount} + '명 활동 중'">현재 24명 활동 중</span>
+                </p>
+            </div>
+            <button class="change-beach-btn" onclick="openBeachFilter()">
+                <span class="icon">📍</span>
+                <span class="text">변경</span>
+            </button>
+        </div>
+        
+        <!-- 내 프로필 상태 -->
+        <div class="my-profile-status" th:if="${currentUser}">
+            <div class="profile-summary" th:if="${currentUser.hasActiveProfile}">
+                <img th:src="@{'/api/profiles/image/' + ${currentUser.profileId}}" 
+                     alt="내 프로필" class="my-profile-image">
+                <div class="profile-info">
+                    <h3 class="my-nickname" th:text="${currentUser.nickname}">파도123</h3>
+                    <div th:replace="~{layout/fragments :: countdownTimer(${currentUser.profileExpiry})}"></div>
+                </div>
+                <a th:href="@{/profile/edit}" class="edit-profile-btn">
+                    <span class="icon">✏️</span>
+                </a>
+            </div>
+            
+            <div class="no-profile-notice" th:unless="${currentUser.hasActiveProfile}">
+                <div class="notice-content">
+                    <span class="notice-icon">📸</span>
+                    <div class="notice-text">
+                        <h3 class="notice-title">프로필을 등록해보세요!</h3>
+                        <p class="notice-description">사진을 촬영하고 다른 사용자들과 매칭을 시작하세요.</p>
+                    </div>
+                    <a th:href="@{/profile/register}" class="register-btn">
+                        <span class="btn-text">등록하기</span>
+                        <span class="btn-icon">→</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 필터 및 정렬 -->
+    <div class="filter-section" id="filterSection">
+        <div class="filter-header">
+            <h3 class="filter-title">필터 및 정렬</h3>
+            <button class="filter-close" onclick="closeFilter()">×</button>
+        </div>
+        
+        <div class="filter-content">
+            <!-- 해수욕장 필터 -->
+            <div class="filter-group">
+                <h4 class="filter-group-title">해수욕장</h4>
+                <div class="filter-options">
+                    <label class="filter-option">
+                        <input type="radio" name="beachFilter" value="all" checked>
+                        <span class="option-text">전체</span>
+                        <span class="option-count" th:text="'(' + ${allUserCount} + ')'"></span>
+                    </label>
+                    <label class="filter-option" th:each="beach : ${beaches}">
+                        <input type="radio" name="beachFilter" th:value="${beach.code}">
+                        <span class="option-text" th:text="${beach.name}">속초해수욕장</span>
+                        <span class="option-count" th:text="'(' + ${beach.activeUserCount} + ')'"></span>
+                    </label>
+                </div>
+            </div>
+            
+            <!-- 정렬 옵션 -->
+            <div class="filter-group">
+                <h4 class="filter-group-title">정렬</h4>
+                <div class="filter-options">
+                    <label class="filter-option">
+                        <input type="radio" name="sortBy" value="latest" checked>
+                        <span class="option-text">최신순</span>
+                    </label>
+                    <label class="filter-option">
+                        <input type="radio" name="sortBy" value="expiring">
+                        <span class="option-text">만료 임박순</span>
+                    </label>
+                    <label class="filter-option">
+                        <input type="radio" name="sortBy" value="popular">
+                        <span class="option-text">인기순</span>
+                    </label>
+                </div>
+            </div>
+            
+            <!-- 필터 적용 버튼 -->
+            <div class="filter-actions">
+                <button class="btn btn-outline" onclick="resetFilters()">초기화</button>
+                <button class="btn btn-primary" onclick="applyFilters()">적용하기</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pull to Refresh 인디케이터 -->
+    <div class="pull-indicator" id="pullIndicator">
+        <span class="refresh-icon">🔄</span>
+    </div>
+    
+    <!-- 프로필 리스트 -->
+    <div class="profiles-section">
+        <div class="section-header">
+            <h3 class="section-title">
+                <span class="title-icon">👥</span>
+                <span class="title-text" id="sectionTitleText" th:text="'전체 프로필 (' + ${profiles.size()} + ')'">전체 프로필 (24)</span>
+            </h3>
+            <div class="view-toggle">
+                <button class="view-btn active" data-view="grid" title="그리드 보기">
+                    <span class="icon">⊞</span>
+                </button>
+                <button class="view-btn" data-view="list" title="리스트 보기">
+                    <span class="icon">☰</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- 프로필 그리드 -->
+        <div class="profiles-grid" id="profilesGrid">
+            <!-- 프로필 카드들 -->
+            <div th:each="profile : ${profiles}" 
+                 th:replace="~{layout/fragments :: profileCard(${profile})}"></div>
+            
+            <!-- 로딩 스켈레톤 -->
+            <div class="skeleton-container" id="skeletonContainer" style="display: none;">
+                <div th:each="i : ${#numbers.sequence(1,6)}" 
+                     th:replace="~{layout/fragments :: profileSkeleton}"></div>
+            </div>
+        </div>
+        
+        <!-- 빈 상태 -->
+        <div class="empty-state" th:if="${profiles.empty}" 
+             th:replace="~{layout/fragments :: emptyState('😊', '아직 프로필이 없어요', '첫 번째로 프로필을 등록해보세요!', '프로필 등록하기', '/profile/register')}">
+        </div>
+        
+        <!-- 더 보기 버튼 -->
+        <div class="load-more-section" th:if="${hasMore}">
+            <button class="btn btn-outline btn-full" id="loadMoreBtn" 
+                    th:data-page="${currentPage + 1}">
+                <span class="btn-text">더 보기</span>
+                <span class="btn-icon">↓</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- 관심 표현 모달 -->
+    <div class="modal-overlay" id="interestModal">
+        <div class="modal-content">
+            <div th:replace="~{layout/fragments :: interestModal}"></div>
+        </div>
+    </div>
+    
+    <!-- 프로필 상세 모달 -->
+    <div class="modal-overlay" id="profileDetailModal">
+        <div class="modal-content profile-detail-content">
+            <div class="modal-header">
+                <button class="modal-close" onclick="closeProfileDetail()">×</button>
+            </div>
+            
+            <div class="profile-detail-body" id="profileDetailBody">
+                <!-- 동적으로 로드될 프로필 상세 내용 -->
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block layout:fragment="fab">
+    <div th:replace="~{layout/mobile-nav :: profileFab}"></div>
+</th:block>
+
+<th:block layout:fragment="scripts">
+    <script>
+        let currentFilters = {
+            beach: 'all',
+            sort: 'latest'
+        };
+        
+        let currentPage = 1;
+        let isLoading = false;
+        let hasMore = /*[[${hasMore}]]*/ false;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            initUserList();
+        });
+        
+        function initUserList() {
+            // Pull to Refresh 초기화
+            initPullToRefresh();
+            
+            // 필터 이벤트
+            initFilterEvents();
+            
+            // 프로필 카드 이벤트
+            initProfileEvents();
+            
+            // 뷰 토글 이벤트
+            initViewToggle();
+            
+            // 무한 스크롤
+            initInfiniteScroll();
+            
+            // 새로고침 버튼
+            const refreshBtn = document.getElementById('refreshBtn');
+            if (refreshBtn) {
+                refreshBtn.addEventListener('click', refreshProfiles);
+            }
+            
+            // 필터 버튼
+            const filterBtn = document.getElementById('filterBtn');
+            if (filterBtn) {
+                filterBtn.addEventListener('click', toggleFilter);
+            }
+            
+            // 실시간 업데이트 (30초마다)
+            setInterval(refreshProfiles, 30000);
+            
+            // 카운트다운 타이머 시작
+            initCountdownTimers();
+        }
+        
+        function initPullToRefresh() {
+            let startY = 0;
+            let currentY = 0;
+            let isPulling = false;
+            
+            const container = document.querySelector('.userlist-container');
+            const indicator = document.getElementById('pullIndicator');
+            
+            container.addEventListener('touchstart', function(e) {
+                if (container.scrollTop === 0) {
+                    startY = e.touches[0].clientY;
+                    isPulling = true;
+                }
+            });
+            
+            container.addEventListener('touchmove', function(e) {
+                if (!isPulling) return;
+                
+                currentY = e.touches[0].clientY;
+                const diff = currentY - startY;
+                
+                if (diff > 0 && diff < 100) {
+                    e.preventDefault();
+                    const opacity = Math.min(diff / 60, 1);
+                    indicator.style.top = `${Math.min(diff - 60, 20)}px`;
+                    indicator.style.opacity = opacity;
+                    
+                    if (diff > 60) {
+                        indicator.classList.add('show');
+                    } else {
+                        indicator.classList.remove('show');
+                    }
+                }
+            });
+            
+            container.addEventListener('touchend', function() {
+                if (isPulling && indicator.classList.contains('show')) {
+                    refreshProfiles();
+                }
+                
+                isPulling = false;
+                indicator.style.top = '-60px';
+                indicator.style.opacity = '0';
+                indicator.classList.remove('show');
+            });
+        }
+        
+        function initFilterEvents() {
+            // 필터 라디오 버튼 이벤트
+            const filterInputs = document.querySelectorAll('input[name="beachFilter"], input[name="sortBy"]');
+            filterInputs.forEach(input => {
+                input.addEventListener('change', function() {
+                    if (this.name === 'beachFilter') {
+                        currentFilters.beach = this.value;
+                    } else if (this.name === 'sortBy') {
+                        currentFilters.sort = this.value;
+                    }
+                });
+            });
+        }
+        
+        function initProfileEvents() {
+            // 관심 표현 버튼 이벤트
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('.btn-interest')) {
+                    const btn = e.target.closest('.btn-interest');
+                    const profileId = btn.dataset.profileId;
+                    
+                    if (!btn.disabled) {
+                        showInterestModal(profileId);
+                    }
+                }
+                
+                // 프로필 카드 클릭 (이미지 영역)
+                if (e.target.closest('.profile-image-container')) {
+                    const card = e.target.closest('.profile-card');
+                    const profileId = card.dataset.profileId;
+                    showProfileDetail(profileId);
+                }
+            });
+        }
+        
+        function initViewToggle() {
+            const viewBtns = document.querySelectorAll('.view-btn');
+            const grid = document.getElementById('profilesGrid');
+            
+            viewBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const view = this.dataset.view;
+                    
+                    // 버튼 상태 변경
+                    viewBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // 그리드 레이아웃 변경
+                    grid.className = `profiles-${view}`;
+                    
+                    // 로컬 스토리지에 저장
+                    localStorage.setItem('userlistView', view);
+                });
+            });
+            
+            // 저장된 뷰 설정 복원
+            const savedView = localStorage.getItem('userlistView') || 'grid';
+            const savedViewBtn = document.querySelector(`[data-view="${savedView}"]`);
+            if (savedViewBtn) {
+                savedViewBtn.click();
+            }
+        }
+        
+        function initInfiniteScroll() {
+            const loadMoreBtn = document.getElementById('loadMoreBtn');
+            
+            if (loadMoreBtn) {
+                loadMoreBtn.addEventListener('click', loadMoreProfiles);
+            }
+            
+            // 스크롤 기반 무한 로딩
+            window.addEventListener('scroll', function() {
+                if (hasMore && !isLoading) {
+                    const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
+                    
+                    if (scrollTop + clientHeight >= scrollHeight - 200) {
+                        loadMoreProfiles();
+                    }
+                }
+            });
+        }
+        
+        function initCountdownTimers() {
+            const timers = document.querySelectorAll('.countdown-timer');
+            
+            timers.forEach(timer => {
+                const expiryTime = new Date(timer.dataset.expiry);
+                
+                function updateTimer() {
+                    const now = new Date();
+                    const diff = expiryTime - now;
+                    
+                    if (diff <= 0) {
+                        timer.innerHTML = '<span class="expired">만료됨</span>';
+                        return;
+                    }
+                    
+                    const hours = Math.floor(diff / (1000 * 60 * 60));
+                    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+                    
+                    const hoursEl = timer.querySelector('.hours');
+                    const minutesEl = timer.querySelector('.minutes');
+                    const secondsEl = timer.querySelector('.seconds');
+                    
+                    if (hoursEl) hoursEl.textContent = hours.toString().padStart(2, '0');
+                    if (minutesEl) minutesEl.textContent = minutes.toString().padStart(2, '0');
+                    if (secondsEl) secondsEl.textContent = seconds.toString().padStart(2, '0');
+                    
+                    // 1시간 미만일 때 경고 스타일
+                    if (diff < 3600000) {
+                        timer.classList.add('warning');
+                    }
+                }
+                
+                updateTimer();
+                setInterval(updateTimer, 1000);
+            });
+        }
+        
+        async function refreshProfiles() {
+            try {
+                showLoading('새로고침 중...');
+                
+                const params = new URLSearchParams({
+                    beach: currentFilters.beach,
+                    sort: currentFilters.sort,
+                    page: 1
+                });
+                
+                const response = await fetch(`/api/profiles?${params}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    updateProfilesGrid(data.profiles, true);
+                    updateStatusInfo(data);
+                    currentPage = 1;
+                    hasMore = data.hasMore;
+                    
+                    showToast('목록이 업데이트되었습니다 🔄', 'success');
+                } else {
+                    throw new Error(data.message);
+                }
+                
+            } catch (error) {
+                console.error('Refresh error:', error);
+                showToast('새로고침 중 오류가 발생했습니다', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function loadMoreProfiles() {
+            if (isLoading || !hasMore) return;
+            
+            try {
+                isLoading = true;
+                const loadMoreBtn = document.getElementById('loadMoreBtn');
+                if (loadMoreBtn) {
+                    loadMoreBtn.innerHTML = '<span class="spinner-small"></span> 로딩 중...';
+                    loadMoreBtn.disabled = true;
+                }
+                
+                const params = new URLSearchParams({
+                    beach: currentFilters.beach,
+                    sort: currentFilters.sort,
+                    page: currentPage + 1
+                });
+                
+                const response = await fetch(`/api/profiles?${params}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    updateProfilesGrid(data.profiles, false);
+                    currentPage++;
+                    hasMore = data.hasMore;
+                    
+                    if (!hasMore && loadMoreBtn) {
+                        loadMoreBtn.style.display = 'none';
+                    }
+                } else {
+                    throw new Error(data.message);
+                }
+                
+            } catch (error) {
+                console.error('Load more error:', error);
+                showToast('더 보기 중 오류가 발생했습니다', 'error');
+            } finally {
+                isLoading = false;
+                const loadMoreBtn = document.getElementById('loadMoreBtn');
+                if (loadMoreBtn) {
+                    loadMoreBtn.innerHTML = '<span class="btn-text">더 보기</span><span class="btn-icon">↓</span>';
+                    loadMoreBtn.disabled = false;
+                }
+            }
+        }
+        
+        function updateProfilesGrid(profiles, replace = false) {
+            const grid = document.getElementById('profilesGrid');
+            
+            if (replace) {
+                grid.innerHTML = '';
+            }
+            
+            profiles.forEach(profile => {
+                const card = createProfileCard(profile);
+                grid.appendChild(card);
+            });
+            
+            // 카운트다운 타이머 재초기화
+            initCountdownTimers();
+        }
+        
+        function createProfileCard(profile) {
+            // 프로필 카드 HTML 생성
+            const card = document.createElement('div');
+            card.className = 'profile-card';
+            card.dataset.profileId = profile.id;
+            
+            card.innerHTML = `
+                <div class="profile-image-container">
+                    <img src="/api/profiles/image/${profile.id}" 
+                         alt="${profile.nickname}님의 프로필" 
+                         class="profile-image" loading="lazy">
+                    <div class="profile-expiry-badge">
+                        <span class="expiry-time" data-expiry="${profile.expiryTime}">
+                            <span class="icon">⏰</span>
+                            <span class="time-text">${formatTime(profile.expiryTime)}</span>
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="profile-info">
+                    <h3 class="profile-nickname">${profile.nickname}</h3>
+                    <p class="profile-beach">${profile.beachName}</p>
+                    <div class="profile-stats">
+                        <span class="stat-item">
+                            <span class="icon">👁</span>
+                            <span>${profile.viewCount}</span>
+                        </span>
+                        <span class="stat-item">
+                            <span class="icon">❤️</span>
+                            <span>${profile.interestCount}</span>
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="profile-actions">
+                    <button class="btn-interest${profile.hasInterested ? ' interested' : ''}" 
+                            data-profile-id="${profile.id}"
+                            ${profile.hasInterested ? 'disabled' : ''}>
+                        <span class="icon">${profile.hasInterested ? '💖' : '🤍'}</span>
+                        <span>${profile.hasInterested ? '관심 표현함' : '관심 있어요'}</span>
+                    </button>
+                </div>
+            `;
+            
+            return card;
+        }
+        
+        function formatTime(timeString) {
+            const time = new Date(timeString);
+            return time.toLocaleTimeString('ko-KR', { 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                hour12: false 
+            });
+        }
+        
+        function toggleFilter() {
+            const filterSection = document.getElementById('filterSection');
+            filterSection.classList.toggle('show');
+        }
+        
+        function closeFilter() {
+            const filterSection = document.getElementById('filterSection');
+            filterSection.classList.remove('show');
+        }
+        
+        function resetFilters() {
+            currentFilters = { beach: 'all', sort: 'latest' };
+            
+            document.querySelector('input[name="beachFilter"][value="all"]').checked = true;
+            document.querySelector('input[name="sortBy"][value="latest"]').checked = true;
+            
+            applyFilters();
+        }
+        
+        function applyFilters() {
+            closeFilter();
+            refreshProfiles();
+        }
+        
+        function showInterestModal(profileId) {
+            // 관심 표현 모달 표시 로직
+            const modal = document.getElementById('interestModal');
+            modal.classList.add('show');
+            
+            // 모달에 프로필 정보 로드
+            loadProfileForInterest(profileId);
+        }
+        
+        function showProfileDetail(profileId) {
+            // 프로필 상세 모달 표시 로직
+            const modal = document.getElementById('profileDetailModal');
+            modal.classList.add('show');
+            
+            // 모달에 프로필 상세 정보 로드
+            loadProfileDetail(profileId);
+        }
+        
+        async function loadProfileForInterest(profileId) {
+            // 관심 표현용 프로필 정보 로드
+            try {
+                const response = await fetch(`/api/profiles/${profileId}/summary`);
+                const profile = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('targetProfileImage').src = `/api/profiles/image/${profileId}`;
+                    document.getElementById('targetNickname').textContent = profile.nickname;
+                    document.getElementById('targetBeach').textContent = profile.beachName;
+                    
+                    // 관심 표현 확인 버튼에 이벤트 연결
+                    const confirmBtn = document.getElementById('confirmInterest');
+                    confirmBtn.onclick = () => expressInterest(profileId);
+                }
+            } catch (error) {
+                console.error('Load profile for interest error:', error);
+                closeModal();
+            }
+        }
+        
+        async function loadProfileDetail(profileId) {
+            // 프로필 상세 정보 로드
+            try {
+                showLoading('프로필 로딩 중...');
+                
+                const response = await fetch(`/api/profiles/${profileId}/detail`);
+                const profile = await response.json();
+                
+                if (response.ok) {
+                    const detailBody = document.getElementById('profileDetailBody');
+                    detailBody.innerHTML = `
+                        <div class="profile-detail-image">
+                            <img src="/api/profiles/image/${profileId}" alt="${profile.nickname}님의 프로필">
+                        </div>
+                        <div class="profile-detail-info">
+                            <h2>${profile.nickname}</h2>
+                            <p class="beach-info">${profile.beachName}</p>
+                            ${profile.introduction ? `<p class="introduction">${profile.introduction}</p>` : ''}
+                            <div class="profile-stats">
+                                <div class="stat">
+                                    <span class="stat-label">조회수</span>
+                                    <span class="stat-value">${profile.viewCount}</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="stat-label">관심 표현</span>
+                                    <span class="stat-value">${profile.interestCount}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="profile-detail-actions">
+                            <button class="btn btn-primary btn-full" onclick="showInterestModal('${profileId}')">
+                                관심 있어요 💖
+                            </button>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Load profile detail error:', error);
+                closeProfileDetail();
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function expressInterest(profileId) {
+            try {
+                showLoading('관심 표현 중...');
+                
+                const response = await fetch(`/api/interests/${profileId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showToast('관심을 표현했습니다! 💖', 'success');
+                    
+                    // 해당 프로필 카드의 버튼 상태 업데이트
+                    const profileCard = document.querySelector(`[data-profile-id="${profileId}"]`);
+                    if (profileCard) {
+                        const interestBtn = profileCard.querySelector('.btn-interest');
+                        interestBtn.disabled = true;
+                        interestBtn.classList.add('interested');
+                        interestBtn.innerHTML = '<span class="icon">💖</span><span>관심 표현함</span>';
+                    }
+                    
+                    closeModal();
+                } else {
+                    throw new Error(result.message);
+                }
+                
+            } catch (error) {
+                console.error('Express interest error:', error);
+                showToast(error.message || '관심 표현 중 오류가 발생했습니다', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        function closeModal() {
+            const modals = document.querySelectorAll('.modal-overlay');
+            modals.forEach(modal => modal.classList.remove('show'));
+        }
+        
+        function closeProfileDetail() {
+            const modal = document.getElementById('profileDetailModal');
+            modal.classList.remove('show');
+        }
+        
+        function openBeachFilter() {
+            toggleFilter();
+        }
+        
+        function updateStatusInfo(data) {
+            // 상태 정보 업데이트
+            const titleText = document.getElementById('sectionTitleText');
+            if (titleText) {
+                titleText.textContent = `${data.beachName || '전체'} 프로필 (${data.totalCount})`;
+            }
+        }
+    </script>
+</th:block>
+
+</html>
